@@ -1,0 +1,93 @@
+import React, { useState } from "react";
+import { View, FlatList, Pressable, Text, StyleSheet } from "react-native";
+import { GujaratiTextInput } from "./GujaratiTextInput";
+
+// Replaces the WinForms pattern used on every screen: type-ahead textbox + popup DataGridView of matches.
+type Props<T> = {
+  value: string;
+  onChangeText: (text: string) => void;
+  suggestions: T[];
+  getLabel: (item: T) => string;
+  onSelect: (item: T) => void;
+  placeholder?: string;
+  footer?: React.ReactNode;
+  isSelected?: boolean;
+};
+
+export function SearchableAutocomplete<T>({
+  value,
+  onChangeText,
+  suggestions,
+  getLabel,
+  onSelect,
+  placeholder,
+  footer,
+  isSelected,
+}: Props<T>) {
+  const [focused, setFocused] = useState(false);
+  const showDropdown = focused && value.length > 0 && !isSelected;
+
+  return (
+    <View style={styles.wrap}>
+      <GujaratiTextInput
+        style={styles.input}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        autoCapitalize="characters"
+        onFocus={() => setFocused(true)}
+        onBlur={() => setTimeout(() => setFocused(false), 150)}
+      />
+      {showDropdown && (suggestions.length > 0 || footer) ? (
+        <View style={styles.dropdown}>
+          <FlatList
+            data={suggestions}
+            keyExtractor={(_, i) => String(i)}
+            style={styles.dropdownList}
+            renderItem={({ item }) => (
+              <Pressable
+                style={styles.dropdownRow}
+                onPress={() => {
+                  onSelect(item);
+                  setFocused(false);
+                }}
+              >
+                <Text style={styles.dropdownText}>{getLabel(item)}</Text>
+              </Pressable>
+            )}
+          />
+          {footer}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { position: "relative", zIndex: 10 },
+  input: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+  },
+  dropdown: {
+    position: "absolute",
+    top: "100%",
+    left: 0,
+    right: 0,
+    backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 4,
+    marginTop: 2,
+    maxHeight: 220,
+    zIndex: 20,
+    elevation: 6,
+  },
+  dropdownList: { maxHeight: 180 },
+  dropdownRow: { paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: "#eee" },
+  dropdownText: { fontSize: 14, color: "#222" },
+});
