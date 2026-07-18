@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, ScrollView } from "react-native";
+import React, { useRef, useState } from "react";
+import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { partyLedgerApi, LedgerRow } from "../api/partyLedger";
 import { partyApi, Party } from "../api/party";
@@ -10,6 +10,7 @@ import { Button } from "../components/Button";
 import { useLanguage } from "../i18n/LanguageContext";
 import { colors, radius, spacing, typography } from "../theme/theme";
 import { printHide, printArea, triggerPrint } from "../utils/print";
+import { exportElementToPdf } from "../utils/exportPdf";
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -31,6 +32,8 @@ export function PartyLedgerScreen({ onClose }: { onClose: () => void }) {
   const [toDate, setToDate] = useState(todayISO());
   const [rows, setRows] = useState<LedgerRow[] | null>(null);
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const reportRef = useRef<View>(null);
 
   React.useEffect(() => {
     partyApi.list("").then(setAllParties);
@@ -73,15 +76,36 @@ export function PartyLedgerScreen({ onClose }: { onClose: () => void }) {
   // silently omitting later-in-sequence deposits/cleaning-charge amounts from the total shown here.
   const outstanding = rows && rows.length > 0 ? rows.reduce((sum, r) => sum + Number(r.Amount || 0), 0) : null;
 
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    try {
+      const el = reportRef.current as unknown as HTMLElement | null;
+      const filename = `${selectedParty?.PartyName ?? "party"}-ledger-${fromDate}-to-${toDate}`;
+      await exportElementToPdf(el, filename);
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.header} {...printHide}>
         <Text style={styles.headerTitle}>{t("partyLedgerTitle")}</Text>
         {rows ? (
-          <Pressable style={styles.printButton} onPress={triggerPrint}>
-            <Ionicons name="print-outline" size={16} color={colors.primary} />
-            <Text style={styles.printButtonText}>{t("print")}</Text>
-          </Pressable>
+          <>
+            <Pressable style={styles.printButton} onPress={triggerPrint}>
+              <Ionicons name="print-outline" size={16} color={colors.primary} />
+              <Text style={styles.printButtonText}>{t("print")}</Text>
+            </Pressable>
+            <Pressable style={styles.printButton} onPress={handleDownloadPdf} disabled={downloadingPdf}>
+              {downloadingPdf ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <Ionicons name="download-outline" size={16} color={colors.primary} />
+              )}
+              <Text style={styles.printButtonText}>{t("downloadPdf")}</Text>
+            </Pressable>
+          </>
         ) : null}
         <Pressable onPress={onClose}>
           <Text style={styles.close}>{t("close")}</Text>
@@ -125,7 +149,7 @@ export function PartyLedgerScreen({ onClose }: { onClose: () => void }) {
         </Card>
 
         {rows ? (
-          <Card style={styles.reportCard}>
+          <Card ref={reportRef} style={styles.reportCard}>
             <View style={styles.reportHeaderBlock}>
               <Text style={styles.companyName}>{company?.companyName}</Text>
               <Text style={styles.companyLine}>

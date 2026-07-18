@@ -136,6 +136,7 @@ export const translations: Record<string, Record<LangKey, string>> = {
   // ---- Party Ledger ----
   partyLedgerTitle: { en: "Party Ledger", gu: "પાર્ટી લેજર" },
   print: { en: "Print", gu: "પ્રિન્ટ" },
+  downloadPdf: { en: "Download PDF", gu: "PDF ડાઉનલોડ કરો" },
   fromDate: { en: "From Date", gu: "તારીખ થી" },
   toDate: { en: "To Date", gu: "તારીખ સુધી" },
   outstanding: { en: "Outstanding", gu: "બાકી રકમ" },

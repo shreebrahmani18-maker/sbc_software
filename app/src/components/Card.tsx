@@ -1,10 +1,16 @@
-import React from "react";
+import React, { forwardRef } from "react";
 import { View, StyleSheet, ViewStyle, StyleProp } from "react-native";
 import { colors, radius, spacing, shadow } from "../theme/theme";
 
-export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
-}
+export const Card = forwardRef<View, { children: React.ReactNode; style?: StyleProp<ViewStyle> }>(
+  ({ children, style }, ref) => {
+    return (
+      <View ref={ref} style={[styles.card, style]}>
+        {children}
+      </View>
+    );
+  }
+);
 
 const styles = StyleSheet.create({
   card: {
