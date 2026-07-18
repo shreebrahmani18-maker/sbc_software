@@ -32,7 +32,7 @@ export function PartyLedgerScreen({ onClose }: { onClose: () => void }) {
     partyApi.list("").then(setAllParties);
   }, []);
 
-  const partySuggestions = partyText && !selectedParty
+  const partySuggestions = !selectedParty
     ? allParties.filter((p) => p.PartyName.toLowerCase().includes(partyText.toLowerCase()))
     : [];
 

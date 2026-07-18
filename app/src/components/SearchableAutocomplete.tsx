@@ -30,7 +30,9 @@ export function SearchableAutocomplete<T>({
   isSelected,
 }: Props<T>) {
   const [focused, setFocused] = useState(false);
-  const showDropdown = focused && value.length > 0 && !isSelected;
+  // Show the full list on focus even before typing anything (not just once there's text to filter on) --
+  // matches picking from a dropdown, not just narrowing an already-known value.
+  const showDropdown = focused && !isSelected;
 
   return (
     <View style={styles.wrap}>

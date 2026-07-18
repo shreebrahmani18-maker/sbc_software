@@ -127,9 +127,7 @@ export function ItemMasterScreen({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const sizeSuggestions = sizeText
-    ? sizes.filter((s) => s.Size.toLowerCase().startsWith(sizeText.toLowerCase()))
-    : [];
+  const sizeSuggestions = sizes.filter((s) => s.Size.toLowerCase().startsWith(sizeText.toLowerCase()));
 
   const filteredItems = itemName && editingItemId == null
     ? items.filter((i) => i.ItemName.toLowerCase().includes(itemName.toLowerCase()))

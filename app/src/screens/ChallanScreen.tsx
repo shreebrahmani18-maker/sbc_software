@@ -193,10 +193,10 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
     setTimeout(handleLoadByNumber, 0);
   };
 
-  const partySuggestions = partyText && !selectedPartyId
+  const partySuggestions = !selectedPartyId
     ? allParties.filter((p) => p.PartyName.toLowerCase().includes(partyText.toLowerCase()))
     : [];
-  const itemSuggestions = itemText && !selectedItemId
+  const itemSuggestions = !selectedItemId
     ? allItems.filter((i) => i.ItemName.toLowerCase().includes(itemText.toLowerCase()))
     : [];
 
