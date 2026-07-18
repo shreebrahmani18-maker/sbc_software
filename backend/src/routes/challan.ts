@@ -19,7 +19,7 @@ challanRouter.get("/next-number", async (req, res) => {
       req.session!.yearId,
       req.session!.companyId,
     ]);
-    res.json({ nextChallanNo: result.rows[0].result });
+    res.json({ nextChallanNo: Number(result.rows[0].result) });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -92,7 +92,7 @@ challanRouter.post("/", async (req, res) => {
       req.session!.companyId,
       req.session!.yearId,
     ]);
-    res.json({ challanId: result.rows[0].result });
+    res.json({ challanId: Number(result.rows[0].result) });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
