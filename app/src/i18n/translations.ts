@@ -38,6 +38,7 @@ export const translations: Record<string, Record<LangKey, string>> = {
   loginButton: { en: "Login", gu: "લોગિન કરો" },
 
   // ---- Home / main menu ----
+  dashboard: { en: "Dashboard", gu: "ડેશબોર્ડ" },
   masters: { en: "Masters", gu: "માસ્ટર" },
   transactions: { en: "Transactions", gu: "ટ્રાન્ઝેક્શન" },
   reports: { en: "Reports", gu: "રિપોર્ટ" },
@@ -134,6 +135,8 @@ export const translations: Record<string, Record<LangKey, string>> = {
 
   // ---- Party Ledger ----
   partyLedgerTitle: { en: "Party Ledger", gu: "પાર્ટી લેજર" },
+  print: { en: "Print", gu: "પ્રિન્ટ" },
+  downloadPdf: { en: "Download PDF", gu: "PDF ડાઉનલોડ કરો" },
   fromDate: { en: "From Date", gu: "તારીખ થી" },
   toDate: { en: "To Date", gu: "તારીખ સુધી" },
   outstanding: { en: "Outstanding", gu: "બાકી રકમ" },

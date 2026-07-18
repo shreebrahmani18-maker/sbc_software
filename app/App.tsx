@@ -5,6 +5,9 @@ import { SessionProvider, useSession } from "./src/state/session";
 import { LanguageProvider } from "./src/i18n/LanguageContext";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { HomeScreen } from "./src/screens/HomeScreen";
+import { ensurePrintStylesInjected } from "./src/utils/print";
+
+ensurePrintStylesInjected();
 
 function RootContent() {
   const { isReady, token } = useSession();
