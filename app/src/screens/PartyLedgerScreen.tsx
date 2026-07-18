@@ -62,7 +62,12 @@ export function PartyLedgerScreen({ onClose }: { onClose: () => void }) {
     setRows(result);
   };
 
-  const outstanding = rows && rows.length > 0 ? rows[rows.length - 1].Outstanding : null;
+  // The bottom-line balance is the sum of every row's Amount (deposits/cleaning-charge/khatavahi
+  // included) -- NOT the Outstanding of whichever row happens to be last on screen. The table is
+  // displayed grouped by item name, but the running "Outstanding" column is computed in a different
+  // (transaction) order, so the last displayed row's Outstanding is only a partial snapshot and was
+  // silently omitting later-in-sequence deposits/cleaning-charge amounts from the total shown here.
+  const outstanding = rows && rows.length > 0 ? rows.reduce((sum, r) => sum + Number(r.Amount || 0), 0) : null;
 
   return (
     <View style={styles.container}>
@@ -152,7 +157,7 @@ export function PartyLedgerScreen({ onClose }: { onClose: () => void }) {
             </View>
           </ScrollView>
 
-          <Text style={styles.outstandingText}>{t("outstanding")}: {outstanding ?? "0.00"}</Text>
+          <Text style={styles.outstandingText}>{t("outstanding")}: {outstanding != null ? outstanding.toFixed(2) : "0.00"}</Text>
         </View>
       ) : null}
     </View>

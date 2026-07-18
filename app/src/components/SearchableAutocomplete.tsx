@@ -1,6 +1,11 @@
 import React, { useState } from "react";
-import { View, FlatList, Pressable, Text, StyleSheet } from "react-native";
+import { View, FlatList, Pressable, Text, StyleSheet, Platform } from "react-native";
 import { GujaratiTextInput } from "./GujaratiTextInput";
+
+// On web, clicking a suggestion row fires the TextInput's onBlur (mousedown moves focus) before the
+// Pressable's onPress/click completes, so preventing default on mousedown keeps focus on the input
+// and lets the click land -- without this, the dropdown flickers away and the tap does nothing.
+const preventBlurOnPress = Platform.OS === "web" ? { onMouseDown: (e: any) => e.preventDefault() } : {};
 
 // Replaces the WinForms pattern used on every screen: type-ahead textbox + popup DataGridView of matches.
 type Props<T> = {
@@ -39,7 +44,7 @@ export function SearchableAutocomplete<T>({
         onBlur={() => setTimeout(() => setFocused(false), 150)}
       />
       {showDropdown && (suggestions.length > 0 || footer) ? (
-        <View style={styles.dropdown}>
+        <View style={styles.dropdown} {...preventBlurOnPress}>
           <FlatList
             data={suggestions}
             keyExtractor={(_, i) => String(i)}
@@ -47,6 +52,7 @@ export function SearchableAutocomplete<T>({
             renderItem={({ item }) => (
               <Pressable
                 style={styles.dropdownRow}
+                {...preventBlurOnPress}
                 onPress={() => {
                   onSelect(item);
                   setFocused(false);

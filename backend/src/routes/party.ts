@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getPool, sql } from "../db/pool";
+import { getPool } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
 
 export const partyRouter = Router();
@@ -9,12 +9,9 @@ partyRouter.use(requireAuth);
 partyRouter.get("/", async (req, res) => {
   const search = (req.query.search as string) ?? "";
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("Partyname", sql.NVarChar, search)
-      .execute("PartyMasterDetail");
-    res.json(result.recordset);
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM "PartyMasterDetail"($1)', [search]);
+    res.json(result.rows);
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -33,21 +30,23 @@ partyRouter.post("/", async (req, res) => {
   if (mobileNo2 && mobileNo2.length < 10) return res.status(400).json({ message: "Enter Valid Mobile No. 2" });
 
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("PartyName", sql.NVarChar, partyName)
-      .input("ResidenceAddress", sql.NVarChar, address ?? "")
-      .input("MobileNo1", sql.NVarChar, mobileNo1)
-      .input("MobileNo2", sql.NVarChar, mobileNo2 ?? "")
-      .input("IdentityNo", sql.NVarChar, identityNo ?? "")
-      .input("IdentityName", sql.NVarChar, identityName ?? "")
-      .input("IDProofType", sql.NVarChar, defenceNo ?? "") // replicated bug, see note above
-      .input("DefenceNo", sql.NVarChar, defenceNo ?? "")
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .input("Photo", sql.NVarChar, "")
-      .execute("PartyMasterInsert");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query(
+      'SELECT "PartyMasterInsert"($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS result',
+      [
+        partyName,
+        address ?? "",
+        mobileNo1,
+        mobileNo2 ?? "",
+        identityNo ?? "",
+        identityName ?? "",
+        defenceNo ?? "", // replicated bug, see note above
+        defenceNo ?? "",
+        req.session!.companyId,
+        "",
+      ]
+    );
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Party Inserted Successfully", partyId: scalar });
     } else {
@@ -78,23 +77,25 @@ partyRouter.put("/:partyId", async (req, res) => {
   if (mobileNo2 && mobileNo2.length < 10) return res.status(400).json({ message: "Enter Valid Mobile No. 2" });
 
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("PartyID", sql.BigInt, Number(req.params.partyId))
-      .input("PartyName", sql.NVarChar, partyName)
-      .input("ResidenceAddress", sql.NVarChar, address ?? "")
-      .input("MobileNo1", sql.NVarChar, mobileNo1)
-      .input("EditedMobileNo1", sql.NVarChar, editedMobileNo1 ?? mobileNo1)
-      .input("MobileNo2", sql.NVarChar, mobileNo2 ?? "")
-      .input("IdentityNo", sql.NVarChar, identityNo ?? "")
-      .input("IdentityName", sql.NVarChar, identityName ?? "")
-      .input("IDProofType", sql.NVarChar, defenceNo ?? "") // replicated bug, see note above
-      .input("DefenceNo", sql.NVarChar, defenceNo ?? "")
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .input("Photo", sql.NVarChar, "")
-      .execute("PartyMasterUpdate");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query(
+      'SELECT "PartyMasterUpdate"($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) AS result',
+      [
+        Number(req.params.partyId),
+        partyName,
+        address ?? "",
+        mobileNo1,
+        editedMobileNo1 ?? mobileNo1,
+        mobileNo2 ?? "",
+        identityNo ?? "",
+        identityName ?? "",
+        defenceNo ?? "", // replicated bug, see note above
+        defenceNo ?? "",
+        req.session!.companyId,
+        "",
+      ]
+    );
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Party Updated Successfully" });
     } else {
@@ -111,12 +112,9 @@ partyRouter.put("/:partyId", async (req, res) => {
 // Mirrors PartyMaster.DeleteData(): PartyMasterDelete(@PartyID). <=0 => "Party is already used." (referential guard).
 partyRouter.delete("/:partyId", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("PartyID", sql.BigInt, Number(req.params.partyId))
-      .execute("PartyMasterDelete");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query('SELECT "PartyMasterDelete"($1) AS result', [Number(req.params.partyId)]);
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Party Deleted Successfully" });
     } else {

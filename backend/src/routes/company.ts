@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getPool, sql } from "../db/pool";
+import { getPool } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
 
 export const companyRouter = Router();
@@ -9,12 +9,9 @@ companyRouter.use(requireAuth);
 companyRouter.get("/", async (req, res) => {
   const search = (req.query.search as string) ?? "";
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("CompanyName", sql.NVarChar, search)
-      .execute("FillCompanyDetail");
-    res.json(result.recordset);
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM "FillCompanyDetail"($1)', [search]);
+    res.json(result.rows);
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -56,25 +53,27 @@ companyRouter.post("/", async (req, res) => {
   if (error) return res.status(400).json({ message: error });
 
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("CompanyName", sql.NVarChar, body.companyName)
-      .input("Address1", sql.NVarChar, body.address1)
-      .input("Address2", sql.NVarChar, body.address2)
-      .input("Address3", sql.NVarChar, body.address3)
-      .input("Pincode", sql.NVarChar, body.pincode)
-      .input("PhoneNumber", sql.NVarChar, body.phoneNo ?? "")
-      .input("MobileNumber", sql.NVarChar, body.mobileNo ?? "")
-      .input("MobileNumber1", sql.NVarChar, body.mobileNo1 ?? "")
-      .input("MobileNumber2", sql.NVarChar, body.mobileNo2 ?? "")
-      .input("CSTTinNo", sql.VarChar, body.gstNo ?? "") // replicated bug
-      .input("CSTTinDate", sql.DateTime, body.cstDate ? new Date(body.cstDate) : new Date())
-      .input("GSTTinNo", sql.VarChar, body.gstNo ?? "")
-      .input("GSTTinDate", sql.DateTime, body.gstDate ? new Date(body.gstDate) : new Date())
-      .input("OwnerName", sql.NVarChar, body.ownerName ?? "")
-      .execute("CompanyInsert");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query(
+      'SELECT "CompanyInsert"($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) AS result',
+      [
+        body.companyName,
+        body.address1,
+        body.address2,
+        body.address3,
+        body.pincode,
+        body.phoneNo ?? "",
+        body.mobileNo ?? "",
+        body.mobileNo1 ?? "",
+        body.mobileNo2 ?? "",
+        body.gstNo ?? "", // replicated bug
+        body.gstNo ?? "",
+        body.cstDate ? new Date(body.cstDate) : new Date(),
+        body.gstDate ? new Date(body.gstDate) : new Date(),
+        body.ownerName ?? "",
+      ]
+    );
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Company Inserted Successfully", companyId: scalar });
     } else {
@@ -95,27 +94,29 @@ companyRouter.put("/:companyId", async (req, res) => {
   if (error) return res.status(400).json({ message: error });
 
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("CompanyID", sql.Int, Number(req.params.companyId))
-      .input("CompanyName", sql.NVarChar, body.companyName)
-      .input("EditedCompanyName", sql.NVarChar, body.editedCompanyName ?? body.companyName)
-      .input("Address1", sql.NVarChar, body.address1)
-      .input("Address2", sql.NVarChar, body.address2)
-      .input("Address3", sql.NVarChar, body.address3)
-      .input("Pincode", sql.NVarChar, body.pincode)
-      .input("PhoneNumber", sql.NVarChar, body.phoneNo ?? "")
-      .input("MobileNumber", sql.NVarChar, body.mobileNo ?? "")
-      .input("MobileNumber1", sql.NVarChar, body.mobileNo1 ?? "")
-      .input("MobileNumber2", sql.NVarChar, body.mobileNo2 ?? "")
-      .input("CSTTinNo", sql.VarChar, body.gstNo ?? "") // replicated bug
-      .input("CSTTinDate", sql.DateTime, body.cstDate ? new Date(body.cstDate) : new Date())
-      .input("GSTTinNo", sql.VarChar, body.gstNo ?? "")
-      .input("GSTTinDate", sql.DateTime, body.gstDate ? new Date(body.gstDate) : new Date())
-      .input("OwnerName", sql.NVarChar, body.ownerName ?? "")
-      .execute("CompanyUpdate");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query(
+      'SELECT "CompanyUpdate"($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) AS result',
+      [
+        Number(req.params.companyId),
+        body.companyName,
+        body.editedCompanyName ?? body.companyName,
+        body.address1,
+        body.address2,
+        body.address3,
+        body.pincode,
+        body.phoneNo ?? "",
+        body.mobileNo ?? "",
+        body.mobileNo1 ?? "",
+        body.mobileNo2 ?? "",
+        body.gstNo ?? "", // replicated bug
+        body.gstNo ?? "",
+        body.cstDate ? new Date(body.cstDate) : new Date(),
+        body.gstDate ? new Date(body.gstDate) : new Date(),
+        body.ownerName ?? "",
+      ]
+    );
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Company Updated Successfully" });
     } else {

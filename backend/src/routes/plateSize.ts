@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getPool, sql } from "../db/pool";
+import { getPool } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
 
 export const plateSizeRouter = Router();
@@ -8,12 +8,9 @@ plateSizeRouter.use(requireAuth);
 // Mirrors PlateSizeMaster.cs's FindSize()/Reset(): dbo.SizeMasterGet(@CompanyID), sorted desc by Size.
 plateSizeRouter.get("/", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .execute("SizeMasterGet");
-    const rows = (result.recordset as any[]).sort((a, b) => (a.Size < b.Size ? 1 : -1));
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM "SizeMasterGet"($1)', [req.session!.companyId]);
+    const rows = result.rows.sort((a, b) => (a.Size < b.Size ? 1 : -1));
     res.json(rows);
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
@@ -29,13 +26,9 @@ plateSizeRouter.post("/", async (req, res) => {
     return res.status(400).json({ message: "Enter Plate Size" });
   }
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("Size", sql.NVarChar, size)
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .execute("SizeMasterInsert");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query('SELECT "SizeMasterInsert"($1, $2) AS result', [size, req.session!.companyId]);
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Plate Size Inserted Successfully", sizeId: scalar });
     } else {
@@ -53,15 +46,14 @@ plateSizeRouter.put("/:sizeId", async (req, res) => {
     return res.status(400).json({ message: "Enter Plate Size" });
   }
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("SizeID", sql.BigInt, Number(req.params.sizeId))
-      .input("Size", sql.NVarChar, size)
-      .input("EditedSize", sql.NVarChar, editedSize ?? size)
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .execute("SizeMasterUpdate");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query('SELECT "SizeMasterUpdate"($1, $2, $3, $4) AS result', [
+      Number(req.params.sizeId),
+      size,
+      editedSize ?? size,
+      req.session!.companyId,
+    ]);
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Plate Size Updated Successfully" });
     } else {
@@ -75,12 +67,9 @@ plateSizeRouter.put("/:sizeId", async (req, res) => {
 // Mirrors PlateSizeMaster.DeleteData(): SizeMasterDelete(@SizeID). <=0 => referential guard ("already used").
 plateSizeRouter.delete("/:sizeId", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("SizeID", sql.BigInt, Number(req.params.sizeId))
-      .execute("SizeMasterDelete");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query('SELECT "SizeMasterDelete"($1) AS result', [Number(req.params.sizeId)]);
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Plate Size Deleted Successfully" });
     } else {

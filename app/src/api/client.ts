@@ -1,9 +1,11 @@
 import { Platform } from "react-native";
 
-// Android emulator can't reach "localhost" of the host machine — use 10.0.2.2.
-// Web and iOS simulator can use localhost directly.
+// EXPO_PUBLIC_-prefixed vars are inlined into the client bundle at build time, so the deployed
+// web build can point at the deployed backend instead of localhost. Falls back to local dev
+// defaults when unset (Android emulator can't reach "localhost" of the host machine -- use 10.0.2.2).
 const BASE_URL =
-  Platform.OS === "android" ? "http://10.0.2.2:4000" : "http://localhost:4000";
+  process.env.EXPO_PUBLIC_API_URL ??
+  (Platform.OS === "android" ? "http://10.0.2.2:4000" : "http://localhost:4000");
 
 let authToken: string | null = null;
 

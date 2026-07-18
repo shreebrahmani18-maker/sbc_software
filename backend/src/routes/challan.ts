@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getPool, sql } from "../db/pool";
+import { getPool } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
 
 export const challanRouter = Router();
@@ -14,14 +14,12 @@ function chalanTimeNow(): number {
 // Mirrors Challan.cs's GenerateChallanNo(): preview-only, not reserved until actual insert.
 challanRouter.get("/next-number", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("YearID", sql.BigInt, req.session!.yearId)
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .execute("GenerateChalanNo");
-    const scalar = Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue;
-    res.json({ nextChallanNo: scalar });
+    const pool = getPool();
+    const result = await pool.query('SELECT "GenerateChalanNo"($1, $2) AS result', [
+      req.session!.yearId,
+      req.session!.companyId,
+    ]);
+    res.json({ nextChallanNo: result.rows[0].result });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -30,14 +28,13 @@ challanRouter.get("/next-number", async (req, res) => {
 // Mirrors Challan.cs's GetChallan(): ChalanMasterDetail(@ChalanNo, @CompanyID, @YearID).
 challanRouter.get("/by-number/:challanNo", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("ChalanNo", sql.BigInt, Number(req.params.challanNo))
-      .input("YearID", sql.BigInt, req.session!.yearId)
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .execute("ChalanMasterDetail");
-    res.json(result.recordset[0] ?? null);
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM "ChalanMasterDetail"($1, $2, $3)', [
+      Number(req.params.challanNo),
+      req.session!.yearId,
+      req.session!.companyId,
+    ]);
+    res.json(result.rows[0] ?? null);
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -46,12 +43,9 @@ challanRouter.get("/by-number/:challanNo", async (req, res) => {
 // Mirrors Challan.cs's F3 browse panel: ViewChalanDetail(@PartyID).
 challanRouter.get("/by-party/:partyId", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("PartyID", sql.BigInt, Number(req.params.partyId))
-      .execute("ViewChalanDetail");
-    res.json(result.recordset);
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM "ViewChalanDetail"($1)', [Number(req.params.partyId)]);
+    res.json(result.rows);
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -61,12 +55,9 @@ challanRouter.get("/by-party/:partyId", async (req, res) => {
 // Columns: ChalanDetailID, ItemID, ItemName, Size, Qty, Rate, Total, ReturnQty, LeftQty, LastChalanDate.
 challanRouter.get("/:challanId/details", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("ChalanID", sql.BigInt, Number(req.params.challanId))
-      .execute("ChalanDetailGet");
-    res.json(result.recordset);
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM "ChalanDetailGet"($1)', [Number(req.params.challanId)]);
+    res.json(result.rows);
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -89,21 +80,19 @@ challanRouter.post("/", async (req, res) => {
   if (!partyId) return res.status(400).json({ message: "Enter Valid Party Name" });
 
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("ChalanNo", sql.Int, challanNo)
-      .input("ChalanDate", sql.DateTime, challanDate ? new Date(challanDate) : new Date())
-      .input("ChalanTime", sql.Decimal(10, 2), chalanTimeNow())
-      .input("PartyID", sql.BigInt, partyId)
-      .input("SiteAddress", sql.NVarChar, siteAddress ?? "")
-      .input("ChequeNo", sql.NVarChar, chequeNo ?? "")
-      .input("DepositeAmount", sql.Decimal(18, 2), deposit ? Number(deposit) : 0)
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .input("YearID", sql.BigInt, req.session!.yearId)
-      .execute("ChalanMasterInsert");
-    const scalar = Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue;
-    res.json({ challanId: scalar });
+    const pool = getPool();
+    const result = await pool.query('SELECT "ChalanMasterInsert"($1, $2, $3, $4, $5, $6, $7, $8, $9) AS result', [
+      challanNo,
+      challanDate ? new Date(challanDate) : new Date(),
+      chalanTimeNow(),
+      partyId,
+      siteAddress ?? "",
+      chequeNo ?? "",
+      deposit ? Number(deposit) : 0,
+      req.session!.companyId,
+      req.session!.yearId,
+    ]);
+    res.json({ challanId: result.rows[0].result });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -117,19 +106,18 @@ challanRouter.put("/:challanId", async (req, res) => {
   if (!partyId) return res.status(400).json({ message: "Enter Valid Party Name" });
 
   try {
-    const pool = await getPool();
-    await pool
-      .request()
-      .input("ChalanID", sql.BigInt, Number(req.params.challanId))
-      .input("ChalanDate", sql.DateTime, challanDate ? new Date(challanDate) : new Date())
-      .input("ChalanTime", sql.Decimal(10, 2), chalanTimeNow())
-      .input("PartyID", sql.BigInt, partyId)
-      .input("SiteAddress", sql.NVarChar, String(challanNo ?? "")) // replicated bug, see note above
-      .input("ChequeNo", sql.NVarChar, chequeNo ?? "")
-      .input("DepositeAmount", sql.Decimal(18, 2), deposit ? Number(deposit) : 0)
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .input("YearID", sql.BigInt, req.session!.yearId)
-      .execute("ChalanMasterUpdate");
+    const pool = getPool();
+    await pool.query('SELECT "ChalanMasterUpdate"($1, $2, $3, $4, $5, $6, $7, $8, $9)', [
+      Number(req.params.challanId),
+      challanDate ? new Date(challanDate) : new Date(),
+      chalanTimeNow(),
+      partyId,
+      String(challanNo ?? ""), // replicated bug, see note above
+      chequeNo ?? "",
+      deposit ? Number(deposit) : 0,
+      req.session!.companyId,
+      req.session!.yearId,
+    ]);
     res.json({ message: "Challan Updated" });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
@@ -139,13 +127,9 @@ challanRouter.put("/:challanId", async (req, res) => {
 // Mirrors Challan.DeleteChallan(): ChalanMasterDelete(@ChalanID).
 challanRouter.delete("/:challanId", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("ChalanID", sql.BigInt, Number(req.params.challanId))
-      .execute("ChalanMasterDelete");
-    const totalRowsAffected = (result.rowsAffected ?? []).reduce((sum, n) => sum + n, 0);
-    if (totalRowsAffected > 0) {
+    const pool = getPool();
+    const result = await pool.query('SELECT "ChalanMasterDelete"($1) AS result', [Number(req.params.challanId)]);
+    if (Number(result.rows[0].result) > 0) {
       res.json({ message: "Challan Deleted Successfully" });
     } else {
       res.status(409).json({ message: "Challan could not be deleted." });
@@ -166,15 +150,14 @@ challanRouter.post("/:challanId/details", async (req, res) => {
 
   const total = Number(qty) * Number(rate ?? 0);
   try {
-    const pool = await getPool();
-    await pool
-      .request()
-      .input("ChalanID", sql.BigInt, Number(req.params.challanId))
-      .input("ItemID", sql.BigInt, itemId)
-      .input("Qty", sql.Int, qty)
-      .input("Rate", sql.Decimal(18, 2), Number(rate ?? 0))
-      .input("Total", sql.Decimal(18, 2), total)
-      .execute("ChalanDetailInsert");
+    const pool = getPool();
+    await pool.query('SELECT "ChalanDetailInsert"($1, $2, $3, $4, $5)', [
+      Number(req.params.challanId),
+      itemId,
+      qty,
+      Number(rate ?? 0),
+      total,
+    ]);
     res.json({ message: "Line added" });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
@@ -189,16 +172,15 @@ challanRouter.put("/:challanId/details/:detailId", async (req, res) => {
 
   const total = Number(qty) * Number(rate ?? 0);
   try {
-    const pool = await getPool();
-    await pool
-      .request()
-      .input("ChalanDetailID", sql.BigInt, Number(req.params.detailId))
-      .input("ChalanID", sql.BigInt, Number(req.params.challanId))
-      .input("ItemID", sql.BigInt, itemId)
-      .input("Qty", sql.Int, qty)
-      .input("Rate", sql.Decimal(18, 2), Number(rate ?? 0))
-      .input("Total", sql.Decimal(18, 2), total)
-      .execute("ChalanDetailUpdate");
+    const pool = getPool();
+    await pool.query('SELECT "ChalanDetailUpdate"($1, $2, $3, $4, $5, $6)', [
+      Number(req.params.detailId),
+      Number(req.params.challanId),
+      itemId,
+      qty,
+      Number(rate ?? 0),
+      total,
+    ]);
     res.json({ message: "Line updated" });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
@@ -209,13 +191,9 @@ challanRouter.put("/:challanId/details/:detailId", async (req, res) => {
 // Returns 0 (blocked, e.g. already partially returned) => "You can't delete this item."
 challanRouter.delete("/details/:detailId", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("ChalanDetailID", sql.BigInt, Number(req.params.detailId))
-      .execute("ChalanDetailDelete");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
-    if (scalar === 0) {
+    const pool = getPool();
+    const result = await pool.query('SELECT "ChalanDetailDelete"($1) AS result', [Number(req.params.detailId)]);
+    if (Number(result.rows[0].result) === 0) {
       res.status(409).json({ message: "You can't delete this item." });
     } else {
       res.json({ message: "Line deleted" });

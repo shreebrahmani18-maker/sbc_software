@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getPool, sql } from "../db/pool";
+import { getPool } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
 
 export const partyDepositRouter = Router();
@@ -10,9 +10,9 @@ partyDepositRouter.use(requireAuth);
 // Filtering by party happens client-side in the original (DataView.RowFilter), so we return everything here too.
 partyDepositRouter.get("/", async (_req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool.request().execute("PartyDepositeGet");
-    res.json(result.recordset);
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM "PartyDepositeGet"()');
+    res.json(result.rows);
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -27,17 +27,16 @@ partyDepositRouter.post("/", async (req, res) => {
   if (!deposit) return res.status(400).json({ message: "Enter Deposit" });
 
   try {
-    const pool = await getPool();
-    await pool
-      .request()
-      .input("Deposite", sql.Decimal(18, 2), Number(deposit))
-      .input("DepositeDate", sql.DateTime, depositDate ? new Date(depositDate) : new Date())
-      .input("YearID", sql.BigInt, req.session!.yearId)
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .input("PartyID", sql.BigInt, partyId)
-      .input("IsChalan", sql.Bit, false)
-      .input("ChalanID", sql.BigInt, 0)
-      .execute("PartyDepositeInsert");
+    const pool = getPool();
+    await pool.query('SELECT "PartyDepositeInsert"($1, $2, $3, $4, $5, $6, $7)', [
+      Number(deposit),
+      depositDate ? new Date(depositDate) : new Date(),
+      req.session!.yearId,
+      req.session!.companyId,
+      partyId,
+      false,
+      0,
+    ]);
     res.json({ message: "Party Deposit Detail Inserted" });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
@@ -49,11 +48,8 @@ partyDepositRouter.post("/", async (req, res) => {
 // the frontend, not here — and does NOT check the return value before reporting success. Matches that.
 partyDepositRouter.delete("/:partyDepositeId", async (req, res) => {
   try {
-    const pool = await getPool();
-    await pool
-      .request()
-      .input("PartyDepositeID", sql.BigInt, Number(req.params.partyDepositeId))
-      .execute("PartyDepositeDelete");
+    const pool = getPool();
+    await pool.query('SELECT "PartyDepositeDelete"($1)', [Number(req.params.partyDepositeId)]);
     res.json({ message: "Deposit Deleted" });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });

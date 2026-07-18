@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getPool, sql } from "../db/pool";
+import { getPool } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
 
 export const itemRouter = Router();
@@ -10,12 +10,9 @@ itemRouter.use(requireAuth);
 itemRouter.get("/", async (req, res) => {
   const search = (req.query.search as string) ?? "";
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("ItemName", sql.NVarChar, search)
-      .execute("ItemMasterDetail");
-    res.json(result.recordset);
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM "ItemMasterDetail"($1)', [search]);
+    res.json(result.rows);
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -35,16 +32,15 @@ itemRouter.post("/", async (req, res) => {
   if (!rate) return res.status(400).json({ message: "Enter Rate" });
 
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("SizeID", sql.BigInt, sizeId)
-      .input("ItemName", sql.NVarChar, itemName)
-      .input("Rate", sql.Decimal(18, 2), Number(rate))
-      .input("ItemStock", sql.Int, stock ? Number(stock) : 0)
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .execute("ItemMasterInsert");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query('SELECT "ItemMasterInsert"($1, $2, $3, $4, $5) AS result', [
+      sizeId,
+      itemName,
+      Number(rate),
+      stock ? Number(stock) : 0,
+      req.session!.companyId,
+    ]);
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Item Inserted Successfully", itemId: scalar });
     } else {
@@ -70,19 +66,18 @@ itemRouter.put("/:itemId", async (req, res) => {
   if (!rate) return res.status(400).json({ message: "Enter Rate" });
 
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("ItemID", sql.BigInt, Number(req.params.itemId))
-      .input("SizeID", sql.BigInt, sizeId)
-      .input("EditedSizeID", sql.BigInt, editedSizeId ?? sizeId)
-      .input("ItemName", sql.NVarChar, itemName)
-      .input("EditedItemName", sql.NVarChar, editedItemName ?? itemName)
-      .input("Rate", sql.Decimal(18, 2), Number(rate))
-      .input("ItemStock", sql.Int, stock ? Number(stock) : 0)
-      .input("CompanyID", sql.BigInt, req.session!.companyId)
-      .execute("ItemMasterUpdate");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query('SELECT "ItemMasterUpdate"($1, $2, $3, $4, $5, $6, $7, $8) AS result', [
+      Number(req.params.itemId),
+      sizeId,
+      editedSizeId ?? sizeId,
+      itemName,
+      editedItemName ?? itemName,
+      Number(rate),
+      stock ? Number(stock) : 0,
+      req.session!.companyId,
+    ]);
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Item Updated Successfully" });
     } else {
@@ -96,12 +91,9 @@ itemRouter.put("/:itemId", async (req, res) => {
 // Mirrors ItemMaster.DeleteData(): ItemMasterDelete(@ItemID). <=0 => "Item is already used." (referential guard).
 itemRouter.delete("/:itemId", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("ItemID", sql.BigInt, Number(req.params.itemId))
-      .execute("ItemMasterDelete");
-    const scalar = Number(Object.values(result.recordset?.[0] ?? {})[0] ?? result.returnValue);
+    const pool = getPool();
+    const result = await pool.query('SELECT "ItemMasterDelete"($1) AS result', [Number(req.params.itemId)]);
+    const scalar = Number(result.rows[0].result);
     if (scalar > 0) {
       res.json({ message: "Item Deleted Successfully" });
     } else {

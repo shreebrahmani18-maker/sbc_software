@@ -1,24 +1,13 @@
-import sql from "mssql";
+import { Pool } from "pg";
 
-const config: sql.config = {
-  server: "localhost",
-  port: 1433,
-  database: process.env.DB_NAME,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  options: {
-    encrypt: true,
-    trustServerCertificate: true,
-  },
-};
+let pool: Pool | null = null;
 
-let poolPromise: Promise<sql.ConnectionPool> | null = null;
-
-export function getPool(): Promise<sql.ConnectionPool> {
-  if (!poolPromise) {
-    poolPromise = new sql.ConnectionPool(config).connect();
+export function getPool(): Pool {
+  if (!pool) {
+    pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: process.env.DATABASE_URL?.includes("supabase.com") ? { rejectUnauthorized: false } : undefined,
+    });
   }
-  return poolPromise!;
+  return pool;
 }
-
-export { sql };

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getPool, sql } from "../db/pool";
+import { getPool } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
 
 export const challanReturnRouter = Router();
@@ -8,12 +8,9 @@ challanReturnRouter.use(requireAuth);
 // Mirrors ChallanReturn.cs's return-history grid: ChalanDetailForReturn(@ChalanID).
 challanReturnRouter.get("/chalan/:chalanId/history", async (req, res) => {
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("ChalanID", sql.BigInt, Number(req.params.chalanId))
-      .execute("ChalanDetailForReturn");
-    res.json(result.recordset);
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM "ChalanDetailForReturn"($1)', [Number(req.params.chalanId)]);
+    res.json(result.rows);
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
   }
@@ -50,24 +47,22 @@ challanReturnRouter.post("/", async (req, res) => {
   const totalRent = Number(rate ?? 0) * Number(leftQty) * totalDays + Number(cleaningCharge ?? 0);
 
   try {
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input("ChalanID", sql.Int, chalanId)
-      .input("ChalanDetailID", sql.BigInt, chalanDetailId)
-      .input("ReturnQty", sql.BigInt, returnQty)
-      .input("ReturnDate", sql.DateTime, returnDateObj)
-      .input("TotalAmount", sql.Decimal(18, 2), totalRent)
-      .input("TotalDays", sql.Int, totalDays)
-      .input("SafaiKharch", sql.Decimal(18, 2), Number(cleaningCharge ?? 0))
-      .input("YearID", sql.BigInt, req.session!.yearId)
-      .input("LeftQty", sql.Int, leftQty)
-      .execute("ChalanReturnDetailInsert");
+    const pool = getPool();
+    await pool.query('SELECT "ChalanReturnDetailInsert"($1, $2, $3, $4, $5, $6, $7, $8, $9)', [
+      chalanId,
+      chalanDetailId,
+      returnQty,
+      returnDateObj,
+      totalRent,
+      totalDays,
+      Number(cleaningCharge ?? 0),
+      req.session!.yearId,
+      leftQty,
+    ]);
     res.json({
       message: "Return Saved Successfully",
       totalDays,
       totalRent,
-      raw: result.recordset ?? null,
     });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
@@ -78,11 +73,8 @@ challanReturnRouter.post("/", async (req, res) => {
 // NOTE: the original has no confirmation dialog for this delete — matches (no confirm required here).
 challanReturnRouter.delete("/:challanReturnId", async (req, res) => {
   try {
-    const pool = await getPool();
-    await pool
-      .request()
-      .input("ChallanReturnID", sql.BigInt, Number(req.params.challanReturnId))
-      .execute("ChallanReturnDetailDelete");
+    const pool = getPool();
+    await pool.query('SELECT "ChallanReturnDetailDelete"($1)', [Number(req.params.challanReturnId)]);
     res.json({ message: "Return Deleted" });
   } catch (err) {
     res.status(500).json({ message: (err as Error).message });
