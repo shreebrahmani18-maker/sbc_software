@@ -1,28 +1,38 @@
 // Shared design system for the app -- colors, spacing, typography, radius, shadow.
 // Every screen should pull from here instead of defining its own ad-hoc constants,
 // so the whole app reads as one consistent product instead of 12 separately-styled pages.
+//
+// Brand palette: amber (primary accent), dark brown (secondary / dark UI chrome, matches the
+// logo's background), cream (main page background, matches the logo's wordmark color).
 
 export const colors = {
-  primary: "#1B3A76",
-  primaryDark: "#122752",
-  primaryLight: "#3A5FA8",
-  primarySurface: "#EEF2FB",
-  accent: "#1E8E5A",
-  background: "#F5F6FA",
+  primary: "#FCB454",
+  primaryDark: "#E39A3A",
+  primarySurface: "#FCEFD9",
+
+  secondary: "#281E12",
+  secondaryLight: "#3D3020",
+  onSecondary: "#F2F6D0",
+  onSecondaryMuted: "#B7B096",
+
+  background: "#F2F6D0",
   surface: "#FFFFFF",
-  border: "#E4E7F0",
-  borderStrong: "#CBD1E0",
-  textPrimary: "#1A1D29",
-  textSecondary: "#5B6172",
-  textMuted: "#9AA0AE",
+  border: "#E3DFC0",
+  borderStrong: "#CFC89E",
+
+  textPrimary: "#281E12",
+  textSecondary: "#5B5138",
+  textMuted: "#8C8264",
+
   success: "#1E8E5A",
   successSurface: "#E8F5EE",
   danger: "#D64545",
   dangerSurface: "#FBEAEA",
   warning: "#C77E1B",
   warningSurface: "#FBF1E3",
+
   white: "#FFFFFF",
-  overlay: "rgba(17, 24, 39, 0.45)",
+  overlay: "rgba(40, 30, 18, 0.5)",
 };
 
 export const spacing = {
@@ -63,16 +73,16 @@ export const typography = {
 // react-native-web, so these work as-is on web, iOS, and Android without a Platform.select.
 export const shadow = {
   card: {
-    shadowColor: "#0F172A",
+    shadowColor: "#1A1207",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 3,
     elevation: 1,
   },
   raised: {
-    shadowColor: "#0F172A",
+    shadowColor: "#1A1207",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.12,
     shadowRadius: 10,
     elevation: 4,
   },

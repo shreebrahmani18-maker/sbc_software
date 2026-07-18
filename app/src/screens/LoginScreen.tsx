@@ -5,6 +5,7 @@ import { useSession } from "../state/session";
 import { useLanguage } from "../i18n/LanguageContext";
 import { Card } from "../components/Card";
 import { Button } from "../components/Button";
+import { Logo } from "../components/Logo";
 import { colors, radius, spacing, typography, shadow } from "../theme/theme";
 
 type YearRow = { YearID: number; FromDate: string; ToDate: string; YearGroup: string };
@@ -75,10 +76,9 @@ export function LoginScreen() {
       </Pressable>
 
       <View style={styles.centerArea}>
-        <View style={styles.brandMark}>
-          <Text style={styles.brandMarkText}>BC</Text>
+        <View style={styles.logoBadge}>
+          <Logo height={40} />
         </View>
-        <Text style={styles.appName}>BrahmaniCentring</Text>
         <Text style={styles.appTagline}>Centring plate rental & billing</Text>
 
         <Card style={styles.card}>
@@ -143,18 +143,14 @@ const styles = StyleSheet.create({
   },
   langToggleText: { fontSize: 12, fontWeight: "600", color: colors.primary },
   centerArea: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl },
-  brandMark: {
-    width: 56,
-    height: 56,
+  logoBadge: {
+    backgroundColor: colors.secondary,
     borderRadius: radius.lg,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.xl,
     marginBottom: spacing.md,
     ...shadow.raised,
   },
-  brandMarkText: { color: colors.white, fontSize: 20, fontWeight: "700" },
-  appName: { ...typography.h2, marginBottom: 2 },
   appTagline: { ...typography.small, marginBottom: spacing.xl },
   card: { width: 380, maxWidth: "100%" },
   title: { ...typography.h3, marginBottom: spacing.lg },

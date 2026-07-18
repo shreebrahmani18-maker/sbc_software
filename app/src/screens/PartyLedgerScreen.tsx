@@ -254,10 +254,10 @@ const styles = StyleSheet.create({
   companyLine: { ...typography.small },
   reportTitle: { ...typography.bodyMedium, marginTop: spacing.sm },
   reportSubtitle: { ...typography.small },
-  tableHeaderRow: { flexDirection: "row", backgroundColor: colors.primary, paddingVertical: 10, borderRadius: radius.sm },
+  tableHeaderRow: { flexDirection: "row", backgroundColor: colors.secondary, paddingVertical: 10, borderRadius: radius.sm },
   tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 8 },
   tableRowAlt: { backgroundColor: colors.background },
-  th: { width: 90, color: colors.white, fontSize: 12, fontWeight: "700", paddingHorizontal: spacing.sm },
+  th: { width: 90, color: colors.onSecondary, fontSize: 12, fontWeight: "700", paddingHorizontal: spacing.sm },
   td: { width: 90, fontSize: 12, color: colors.textPrimary, paddingHorizontal: spacing.sm },
   tdWide: { width: 160 },
   outstandingRow: {

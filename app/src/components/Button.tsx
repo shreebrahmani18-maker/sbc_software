@@ -55,8 +55,9 @@ const styles = StyleSheet.create({
 });
 
 const variantStyles: Record<Variant, { container: ViewStyle; text: { color: string } }> = {
-  primary: { container: { backgroundColor: colors.primary }, text: { color: colors.white } },
-  secondary: { container: { backgroundColor: colors.primarySurface }, text: { color: colors.primary } },
+  // Amber is a light, bright accent -- dark text reads far better on it than white.
+  primary: { container: { backgroundColor: colors.primary }, text: { color: colors.secondary } },
+  secondary: { container: { backgroundColor: colors.primarySurface }, text: { color: colors.secondary } },
   outline: {
     container: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.borderStrong },
     text: { color: colors.textPrimary },
