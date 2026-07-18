@@ -1,20 +1,13 @@
 import React, { useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  FlatList,
-  StyleSheet,
-  ActivityIndicator,
-} from "react-native";
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
 import { api, ApiError } from "../api/client";
 import { useSession } from "../state/session";
 import { useLanguage } from "../i18n/LanguageContext";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
+import { colors, radius, spacing, typography, shadow } from "../theme/theme";
 
 type YearRow = { YearID: number; FromDate: string; ToDate: string; YearGroup: string };
-
-const NAVY = "#1B3A76";
 
 // Mirrors Login.cs: no username field — just a password + a selected financial year (dgvYear).
 export function LoginScreen() {
@@ -77,90 +70,126 @@ export function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.card}>
-        <View style={styles.titleRow}>
-          <Text style={styles.title}>{t("loginTitle")}</Text>
-          <Pressable onPress={toggleLang}>
-            <Text style={styles.langToggle}>{lang === "en" ? "ગુજરાતી" : "English"}</Text>
-          </Pressable>
+      <Pressable style={styles.langToggle} onPress={toggleLang}>
+        <Text style={styles.langToggleText}>{lang === "en" ? "ગુજરાતી" : "English"}</Text>
+      </Pressable>
+
+      <View style={styles.centerArea}>
+        <View style={styles.brandMark}>
+          <Text style={styles.brandMarkText}>BC</Text>
         </View>
+        <Text style={styles.appName}>BrahmaniCentring</Text>
+        <Text style={styles.appTagline}>Centring plate rental & billing</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder={t("password")}
-          secureTextEntry
-          value={password}
-          onChangeText={(text) => {
-            setPassword(text);
-            setError(null);
-          }}
-          onSubmitEditing={handleLogin}
-        />
+        <Card style={styles.card}>
+          <Text style={styles.title}>{t("loginTitle")}</Text>
 
-        <Text style={styles.label}>{t("selectFinancialYear")}</Text>
-        <FlatList
-          data={years}
-          keyExtractor={(item) => String(item.YearID)}
-          style={styles.yearList}
-          renderItem={({ item }) => (
-            <Pressable
-              style={[
-                styles.yearRow,
-                selectedYearId === item.YearID && styles.yearRowSelected,
-              ]}
-              onPress={() => setSelectedYearId(item.YearID)}
-            >
-              <Text
-                style={[
-                  styles.yearText,
-                  selectedYearId === item.YearID && styles.yearTextSelected,
-                ]}
-              >
-                {item.YearGroup}
-              </Text>
-            </Pressable>
-          )}
-        />
+          <Text style={styles.fieldLabel}>{t("password")}</Text>
+          <TextInput
+            style={styles.input}
+            placeholder={t("password")}
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry
+            value={password}
+            onChangeText={(text) => {
+              setPassword(text);
+              setError(null);
+            }}
+            onSubmitEditing={handleLogin}
+          />
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          <Text style={[styles.fieldLabel, { marginTop: spacing.lg }]}>{t("selectFinancialYear")}</Text>
+          <ScrollView style={styles.yearList} contentContainerStyle={styles.yearListContent}>
+            {years.map((item) => {
+              const isSelected = selectedYearId === item.YearID;
+              return (
+                <Pressable
+                  key={item.YearID}
+                  style={[styles.yearRow, isSelected && styles.yearRowSelected]}
+                  onPress={() => setSelectedYearId(item.YearID)}
+                >
+                  <View style={[styles.yearDot, isSelected && styles.yearDotSelected]} />
+                  <Text style={[styles.yearText, isSelected && styles.yearTextSelected]}>{item.YearGroup}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
 
-        <Pressable style={styles.button} onPress={handleLogin} disabled={loading}>
-          {loading ? <ActivityIndicator color="white" /> : <Text style={styles.buttonText}>{t("loginButton")}</Text>}
-        </Pressable>
+          {error ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          ) : null}
+
+          <Button label={t("loginButton")} onPress={handleLogin} loading={loading} style={styles.loginButton} />
+        </Card>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#e6e6e6" },
-  card: {
-    width: 340,
-    backgroundColor: "white",
-    borderRadius: 8,
-    padding: 24,
+  container: { flex: 1, backgroundColor: colors.background },
+  langToggle: {
+    position: "absolute",
+    top: spacing.xl,
+    right: spacing.xl,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: NAVY,
+    borderColor: colors.border,
   },
-  titleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  title: { fontSize: 20, fontWeight: "700", color: NAVY },
-  langToggle: { fontSize: 12, color: NAVY, textDecorationLine: "underline" },
+  langToggleText: { fontSize: 12, fontWeight: "600", color: colors.primary },
+  centerArea: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl },
+  brandMark: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.md,
+    ...shadow.raised,
+  },
+  brandMarkText: { color: colors.white, fontSize: 20, fontWeight: "700" },
+  appName: { ...typography.h2, marginBottom: 2 },
+  appTagline: { ...typography.small, marginBottom: spacing.xl },
+  card: { width: 380, maxWidth: "100%" },
+  title: { ...typography.h3, marginBottom: spacing.lg },
+  fieldLabel: { ...typography.label, marginBottom: spacing.xs },
   input: {
     borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 16,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
     fontSize: 15,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
   },
-  label: { fontSize: 13, color: "#555", marginBottom: 6 },
-  yearList: { maxHeight: 160, borderWidth: 1, borderColor: "#ccc", borderRadius: 4, marginBottom: 16 },
-  yearRow: { paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: "#eee" },
-  yearRowSelected: { backgroundColor: NAVY },
-  yearText: { fontSize: 14, color: "#222" },
-  yearTextSelected: { color: "white", fontWeight: "600" },
-  error: { color: "#c0392b", marginBottom: 12, fontSize: 13, textAlign: "center" },
-  button: { backgroundColor: NAVY, paddingVertical: 12, borderRadius: 4, alignItems: "center" },
-  buttonText: { color: "white", fontWeight: "700", fontSize: 15 },
+  yearList: { maxHeight: 170, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
+  yearListContent: { padding: spacing.xs },
+  yearRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
+  },
+  yearRowSelected: { backgroundColor: colors.primarySurface },
+  yearDot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: colors.borderStrong },
+  yearDotSelected: { backgroundColor: colors.primary },
+  yearText: { fontSize: 14, color: colors.textPrimary },
+  yearTextSelected: { color: colors.primary, fontWeight: "700" },
+  errorBox: {
+    backgroundColor: colors.dangerSurface,
+    borderRadius: radius.sm,
+    padding: spacing.sm,
+    marginTop: spacing.md,
+  },
+  errorText: { color: colors.danger, fontSize: 13, textAlign: "center" },
+  loginButton: { marginTop: spacing.lg },
 });
