@@ -67,9 +67,7 @@ export function PartyDepositScreen({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const partySuggestions = !selectedPartyId
-    ? allParties.filter((p) => p.PartyName.toLowerCase().includes(partyText.toLowerCase()))
-    : [];
+  const partySuggestions = allParties.filter((p) => p.PartyName.toLowerCase().includes(partyText.toLowerCase()));
 
   // Mirrors Reset(): filters the full list to the selected party client-side (DataView.RowFilter "PartyID = ...").
   const filteredDeposits = selectedPartyId

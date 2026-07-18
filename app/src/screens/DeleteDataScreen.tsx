@@ -23,9 +23,7 @@ export function DeleteDataScreen({ onClose }: { onClose: () => void }) {
     partyApi.list("").then(setAllParties);
   }, []);
 
-  const partySuggestions = !selectedParty
-    ? allParties.filter((p) => p.PartyName.toLowerCase().includes(partyText.toLowerCase()))
-    : [];
+  const partySuggestions = allParties.filter((p) => p.PartyName.toLowerCase().includes(partyText.toLowerCase()));
 
   const handleDeleteClick = () => {
     if (!selectedParty) {

@@ -85,9 +85,7 @@ export function KhatavahiScreen({ onClose }: { onClose: () => void }) {
     reload();
   };
 
-  const partySuggestions = !selectedPartyId
-    ? allParties.filter((p) => p.PartyName.toLowerCase().includes(partyText.toLowerCase()))
-    : [];
+  const partySuggestions = allParties.filter((p) => p.PartyName.toLowerCase().includes(partyText.toLowerCase()));
 
   const filteredEntries = selectedPartyId ? entries.filter((e) => e.PartyID === selectedPartyId) : entries;
 

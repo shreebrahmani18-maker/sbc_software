@@ -193,12 +193,8 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
     setTimeout(handleLoadByNumber, 0);
   };
 
-  const partySuggestions = !selectedPartyId
-    ? allParties.filter((p) => p.PartyName.toLowerCase().includes(partyText.toLowerCase()))
-    : [];
-  const itemSuggestions = !selectedItemId
-    ? allItems.filter((i) => i.ItemName.toLowerCase().includes(itemText.toLowerCase()))
-    : [];
+  const partySuggestions = allParties.filter((p) => p.PartyName.toLowerCase().includes(partyText.toLowerCase()));
+  const itemSuggestions = allItems.filter((i) => i.ItemName.toLowerCase().includes(itemText.toLowerCase()));
 
   return (
     <View style={styles.container}>
