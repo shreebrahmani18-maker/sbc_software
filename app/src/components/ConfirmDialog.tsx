@@ -1,5 +1,7 @@
 import React from "react";
-import { Modal, View, Text, Pressable, StyleSheet } from "react-native";
+import { Modal, View, Text, StyleSheet } from "react-native";
+import { Button } from "./Button";
+import { colors, radius, spacing, shadow } from "../theme/theme";
 
 type ConfirmDialogProps = {
   visible: boolean;
@@ -18,18 +20,18 @@ export function ConfirmDialog({ visible, title, message, onYes, onNo, defaultBut
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
           <View style={styles.buttonRow}>
-            <Pressable
-              style={[styles.button, defaultButton === "no" && styles.buttonDefault]}
+            <Button
+              label="No"
               onPress={onNo}
-            >
-              <Text style={[styles.buttonText, defaultButton === "no" && styles.buttonTextDefault]}>No</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.button, defaultButton === "yes" && styles.buttonDefault]}
+              variant={defaultButton === "no" ? "primary" : "outline"}
+              size="sm"
+            />
+            <Button
+              label="Yes"
               onPress={onYes}
-            >
-              <Text style={[styles.buttonText, defaultButton === "yes" && styles.buttonTextDefault]}>Yes</Text>
-            </Pressable>
+              variant={defaultButton === "yes" ? "primary" : "outline"}
+              size="sm"
+            />
           </View>
         </View>
       </View>
@@ -37,35 +39,22 @@ export function ConfirmDialog({ visible, title, message, onYes, onNo, defaultBut
   );
 }
 
-const NAVY = "#1B3A76";
-
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: colors.overlay,
     alignItems: "center",
     justifyContent: "center",
   },
   box: {
-    backgroundColor: "white",
-    borderRadius: 6,
-    padding: 20,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.xl,
     minWidth: 300,
     maxWidth: 420,
-    borderWidth: 1,
-    borderColor: NAVY,
+    ...shadow.raised,
   },
-  title: { fontWeight: "700", fontSize: 16, marginBottom: 8, color: NAVY },
-  message: { fontSize: 14, marginBottom: 16, color: "#222" },
-  buttonRow: { flexDirection: "row", justifyContent: "flex-end", gap: 10 },
-  button: {
-    paddingVertical: 8,
-    paddingHorizontal: 18,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: NAVY,
-  },
-  buttonDefault: { backgroundColor: NAVY },
-  buttonText: { color: NAVY, fontWeight: "600" },
-  buttonTextDefault: { color: "white" },
+  title: { fontWeight: "700", fontSize: 16, marginBottom: spacing.sm, color: colors.textPrimary },
+  message: { fontSize: 14, marginBottom: spacing.lg, color: colors.textSecondary },
+  buttonRow: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
 });

@@ -6,10 +6,17 @@ import Svg, { Path } from "react-native-svg";
 const VIEW_BOX_WIDTH = 1259;
 const VIEW_BOX_HEIGHT = 132;
 
-export function Logo({ height = 32 }: { height?: number }) {
-  const width = (height / VIEW_BOX_HEIGHT) * VIEW_BOX_WIDTH;
+// `height` sizes the logo normally; if the resulting width would exceed `maxWidth` (e.g. a narrow
+// sidebar), it scales down to fit that width instead, keeping the aspect ratio intact either way.
+export function Logo({ height = 32, maxWidth }: { height?: number; maxWidth?: number }) {
+  let width = (height / VIEW_BOX_HEIGHT) * VIEW_BOX_WIDTH;
+  let finalHeight = height;
+  if (maxWidth && width > maxWidth) {
+    width = maxWidth;
+    finalHeight = (maxWidth / VIEW_BOX_WIDTH) * VIEW_BOX_HEIGHT;
+  }
   return (
-    <Svg width={width} height={height} viewBox={`0 0 ${VIEW_BOX_WIDTH} ${VIEW_BOX_HEIGHT}`} fill="none">
+    <Svg width={width} height={finalHeight} viewBox={`0 0 ${VIEW_BOX_WIDTH} ${VIEW_BOX_HEIGHT}`} fill="none">
       <Path
         fillRule="evenodd"
         clipRule="evenodd"

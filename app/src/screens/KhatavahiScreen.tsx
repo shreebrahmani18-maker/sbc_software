@@ -1,13 +1,16 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, FlatList, StyleSheet, ScrollView } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { khatavahiApi, KhatavahiEntry } from "../api/khatavahi";
 import { partyApi, Party } from "../api/party";
 import { ApiError } from "../api/client";
 import { SearchableAutocomplete } from "../components/SearchableAutocomplete";
 import { GujaratiTextInput } from "../components/GujaratiTextInput";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
 import { useLanguage } from "../i18n/LanguageContext";
+import { colors, radius, spacing, typography } from "../theme/theme";
 
-const NAVY = "#1B3A76";
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 // Mirrors KhatavahiDescription.cs: free-form ledger note per party (Qty + Amount + Description text).
@@ -98,116 +101,130 @@ export function KhatavahiScreen({ onClose }: { onClose: () => void }) {
         </Pressable>
       </View>
 
-      <View style={styles.form}>
-        <Text style={styles.label}>{t("partyName")}</Text>
-        <SearchableAutocomplete
-          value={partyText}
-          isSelected={!!selectedPartyId}
-          onChangeText={(t) => {
-            setPartyText(t.toUpperCase());
-            setSelectedPartyId(null);
-          }}
-          suggestions={partySuggestions}
-          getLabel={(p) => `${p.PartyName} (${p.MobileNo1})`}
-          onSelect={(p) => {
-            setPartyText(p.PartyName);
-            setSelectedPartyId(p.PartyID);
-          }}
-          placeholder="Search party"
-        />
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <Card>
+          <Text style={styles.fieldLabel}>{t("partyName")}</Text>
+          <SearchableAutocomplete
+            value={partyText}
+            isSelected={!!selectedPartyId}
+            onChangeText={(txt) => {
+              setPartyText(txt.toUpperCase());
+              setSelectedPartyId(null);
+            }}
+            suggestions={partySuggestions}
+            getLabel={(p) => `${p.PartyName} (${p.MobileNo1})`}
+            onSelect={(p) => {
+              setPartyText(p.PartyName);
+              setSelectedPartyId(p.PartyID);
+            }}
+            placeholder="Search party"
+          />
 
-        <Text style={styles.label}>{t("description")}</Text>
-        <GujaratiTextInput
-          style={[styles.input, styles.multiline]}
-          value={description}
-          onChangeText={setDescription}
-          multiline
-        />
+          <Text style={styles.fieldLabel}>{t("description")}</Text>
+          <GujaratiTextInput
+            style={[styles.input, styles.multiline]}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+          />
 
-        <View style={styles.row3}>
-          <View style={styles.col}>
-            <Text style={styles.label}>{t("date")}</Text>
-            <TextInput style={styles.input} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
+          <View style={styles.row3}>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>{t("date")}</Text>
+              <TextInput style={styles.input} value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
+            </View>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>{t("qty")}</Text>
+              <TextInput style={styles.input} value={qty} onChangeText={setQty} keyboardType="number-pad" />
+            </View>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>{t("amount")}</Text>
+              <TextInput style={styles.input} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+            </View>
           </View>
-          <View style={styles.col}>
-            <Text style={styles.label}>{t("qty")}</Text>
-            <TextInput style={styles.input} value={qty} onChangeText={setQty} keyboardType="number-pad" />
-          </View>
-          <View style={styles.col}>
-            <Text style={styles.label}>{t("amount")}</Text>
-            <TextInput style={styles.input} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
-          </View>
-        </View>
 
-        {message ? (
-          <Text style={[styles.message, message.isError ? styles.error : styles.success]}>{message.text}</Text>
-        ) : null}
-
-        <View style={styles.formButtons}>
-          <Pressable style={styles.buttonSecondary} onPress={reset}>
-            <Text style={styles.buttonSecondaryText}>{t("reset")}</Text>
-          </Pressable>
-          <Pressable style={styles.button} onPress={handleSave}>
-            <Text style={styles.buttonText}>{editingId != null ? t("update") : t("save")}</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <FlatList
-        data={filteredEntries}
-        keyExtractor={(item) => String(item.DescriptionID)}
-        style={styles.list}
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <Pressable style={styles.rowMain} onPress={() => handleEdit(item)}>
-              <Text style={styles.rowText}>
-                {item.PartyName} — Qty {item.Qty}, Amount {item.Amount} ({item.DescriptionDate})
+          {message ? (
+            <View style={[styles.messageBox, message.isError ? styles.errorBox : styles.successBox]}>
+              <Text style={[styles.messageText, { color: message.isError ? colors.danger : colors.success }]}>
+                {message.text}
               </Text>
-              {item.KhatavahiDescription ? <Text style={styles.rowSubText}>{item.KhatavahiDescription}</Text> : null}
-            </Pressable>
-            <Pressable style={styles.deleteButton} onPress={() => handleDelete(item)}>
-              <Text style={styles.deleteButtonText}>{t("delete")}</Text>
-            </Pressable>
+            </View>
+          ) : null}
+
+          <View style={styles.formButtons}>
+            <Button label={t("reset")} onPress={reset} variant="outline" />
+            <Button label={editingId != null ? t("update") : t("save")} onPress={handleSave} />
           </View>
-        )}
-      />
+        </Card>
+
+        <Card style={styles.listCard}>
+          <FlatList
+            data={filteredEntries}
+            keyExtractor={(item) => String(item.DescriptionID)}
+            scrollEnabled={false}
+            renderItem={({ item }) => (
+              <View style={styles.row}>
+                <Pressable style={styles.rowMain} onPress={() => handleEdit(item)}>
+                  <Text style={styles.rowText}>
+                    {item.PartyName} — Qty {item.Qty}, Amount {item.Amount} ({item.DescriptionDate})
+                  </Text>
+                  {item.KhatavahiDescription ? <Text style={styles.rowSubText}>{item.KhatavahiDescription}</Text> : null}
+                </Pressable>
+                <Pressable style={styles.deleteButton} onPress={() => handleDelete(item)}>
+                  <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                </Pressable>
+              </View>
+            )}
+          />
+        </Card>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#e6e6e6" },
-  header: { backgroundColor: NAVY, paddingVertical: 14, paddingHorizontal: 18, flexDirection: "row", alignItems: "center" },
-  headerTitle: { color: "white", fontSize: 16, fontWeight: "700", flex: 1 },
-  close: { color: "white", fontSize: 13, textDecorationLine: "underline" },
-  form: { backgroundColor: "white", padding: 16, margin: 12, borderRadius: 6, borderWidth: 1, borderColor: "#ddd" },
-  label: { fontSize: 13, color: "#555", marginTop: 8, marginBottom: 4 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  container: { flex: 1, backgroundColor: colors.background },
+  header: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  headerTitle: { ...typography.h3, flex: 1 },
+  close: { color: colors.textSecondary, fontSize: 13, fontWeight: "600" },
+  scrollContent: { padding: spacing.xl, gap: spacing.lg },
+  fieldLabel: { ...typography.label, marginBottom: spacing.xs, marginTop: spacing.sm },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
+  },
   multiline: { minHeight: 60, textAlignVertical: "top" },
-  row3: { flexDirection: "row", gap: 10 },
+  row3: { flexDirection: "row", gap: spacing.sm },
   col: { flex: 1 },
-  message: { marginTop: 8, fontSize: 13 },
-  error: { color: "#c0392b" },
-  success: { color: "#1e8449" },
-  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 12 },
-  button: { backgroundColor: NAVY, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4 },
-  buttonText: { color: "white", fontWeight: "700" },
-  buttonSecondary: { paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4, borderWidth: 1, borderColor: NAVY },
-  buttonSecondaryText: { color: NAVY, fontWeight: "600" },
-  list: { flex: 1, marginHorizontal: 12, marginBottom: 12 },
+  messageBox: { borderRadius: radius.sm, padding: spacing.sm, marginTop: spacing.md },
+  errorBox: { backgroundColor: colors.dangerSurface },
+  successBox: { backgroundColor: colors.successSurface },
+  messageText: { fontSize: 13 },
+  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, marginTop: spacing.lg },
+  listCard: { padding: spacing.sm },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "white",
-    borderRadius: 4,
-    paddingVertical: 4,
-    marginBottom: 4,
-    borderWidth: 1,
-    borderColor: "#eee",
+    borderRadius: radius.md,
+    marginBottom: spacing.xs,
   },
-  rowMain: { flex: 1, paddingVertical: 10, paddingHorizontal: 12 },
-  rowText: { fontSize: 14, color: "#222" },
-  rowSubText: { fontSize: 12, color: "#777", marginTop: 2 },
-  deleteButton: { paddingVertical: 8, paddingHorizontal: 12 },
-  deleteButtonText: { color: "#c0392b", fontSize: 13 },
+  rowMain: { flex: 1, paddingVertical: 10, paddingHorizontal: spacing.md },
+  rowText: { fontSize: 14, color: colors.textPrimary },
+  rowSubText: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  deleteButton: { paddingVertical: 8, paddingHorizontal: spacing.md },
 });

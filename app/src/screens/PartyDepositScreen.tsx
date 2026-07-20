@@ -1,13 +1,16 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, FlatList, StyleSheet, ScrollView } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { partyDepositApi, PartyDeposit } from "../api/partyDeposit";
 import { partyApi, Party } from "../api/party";
 import { ApiError } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { SearchableAutocomplete } from "../components/SearchableAutocomplete";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
 import { useLanguage } from "../i18n/LanguageContext";
+import { colors, radius, spacing, typography } from "../theme/theme";
 
-const NAVY = "#1B3A76";
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 // Mirrors PartyDeposit.cs: Party + Date + Deposit amount. The list merges standalone deposits with
@@ -83,69 +86,73 @@ export function PartyDepositScreen({ onClose }: { onClose: () => void }) {
         </Pressable>
       </View>
 
-      <View style={styles.form}>
-        <Text style={styles.label}>{t("partyName")}</Text>
-        <SearchableAutocomplete
-          value={partyText}
-          isSelected={!!selectedPartyId}
-          onChangeText={(t) => {
-            setPartyText(t.toUpperCase());
-            setSelectedPartyId(null);
-          }}
-          suggestions={partySuggestions}
-          getLabel={(p) => `${p.PartyName} (${p.MobileNo1})`}
-          onSelect={(p) => {
-            setPartyText(p.PartyName);
-            setSelectedPartyId(p.PartyID);
-          }}
-          placeholder="Search party"
-        />
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <Card>
+          <Text style={styles.fieldLabel}>{t("partyName")}</Text>
+          <SearchableAutocomplete
+            value={partyText}
+            isSelected={!!selectedPartyId}
+            onChangeText={(txt) => {
+              setPartyText(txt.toUpperCase());
+              setSelectedPartyId(null);
+            }}
+            suggestions={partySuggestions}
+            getLabel={(p) => `${p.PartyName} (${p.MobileNo1})`}
+            onSelect={(p) => {
+              setPartyText(p.PartyName);
+              setSelectedPartyId(p.PartyID);
+            }}
+            placeholder="Search party"
+          />
 
-        <View style={styles.row2}>
-          <View style={styles.col}>
-            <Text style={styles.label}>{t("depositDate")}</Text>
-            <TextInput style={styles.input} value={depositDate} onChangeText={setDepositDate} placeholder="YYYY-MM-DD" />
+          <View style={styles.row2}>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>{t("depositDate")}</Text>
+              <TextInput style={styles.input} value={depositDate} onChangeText={setDepositDate} placeholder="YYYY-MM-DD" />
+            </View>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>{t("deposit")}</Text>
+              <TextInput style={styles.input} value={deposit} onChangeText={setDeposit} keyboardType="decimal-pad" />
+            </View>
           </View>
-          <View style={styles.col}>
-            <Text style={styles.label}>{t("deposit")}</Text>
-            <TextInput style={styles.input} value={deposit} onChangeText={setDeposit} keyboardType="decimal-pad" />
-          </View>
-        </View>
 
-        {message ? (
-          <Text style={[styles.message, message.isError ? styles.error : styles.success]}>{message.text}</Text>
-        ) : null}
-
-        <View style={styles.formButtons}>
-          <Pressable style={styles.buttonSecondary} onPress={reset}>
-            <Text style={styles.buttonSecondaryText}>{t("reset")}</Text>
-          </Pressable>
-          <Pressable style={styles.button} onPress={handleSave}>
-            <Text style={styles.buttonText}>{t("save")}</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <FlatList
-        data={filteredDeposits}
-        keyExtractor={(item) => String(item.PartyDepositeID)}
-        style={styles.list}
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <View style={styles.rowMain}>
-              <Text style={styles.rowText}>
-                {item.PartyName} — {item.Deposite} on {item.DepositeDate}
-              </Text>
-              <Text style={styles.rowSubText}>
-                {item.IsChalan ? `${t("fromChallan")} #${item.ChalanNo}` : t("standaloneDeposit")}
+          {message ? (
+            <View style={[styles.messageBox, message.isError ? styles.errorBox : styles.successBox]}>
+              <Text style={[styles.messageText, { color: message.isError ? colors.danger : colors.success }]}>
+                {message.text}
               </Text>
             </View>
-            <Pressable style={styles.deleteButton} onPress={() => setPendingDelete(item)}>
-              <Text style={styles.deleteButtonText}>{t("delete")}</Text>
-            </Pressable>
+          ) : null}
+
+          <View style={styles.formButtons}>
+            <Button label={t("reset")} onPress={reset} variant="outline" />
+            <Button label={t("save")} onPress={handleSave} />
           </View>
-        )}
-      />
+        </Card>
+
+        <Card style={styles.listCard}>
+          <FlatList
+            data={filteredDeposits}
+            keyExtractor={(item) => String(item.PartyDepositeID)}
+            scrollEnabled={false}
+            renderItem={({ item }) => (
+              <View style={styles.row}>
+                <View style={styles.rowMain}>
+                  <Text style={styles.rowText}>
+                    {item.PartyName} — {item.Deposite} on {item.DepositeDate}
+                  </Text>
+                  <Text style={styles.rowSubText}>
+                    {item.IsChalan ? `${t("fromChallan")} #${item.ChalanNo}` : t("standaloneDeposit")}
+                  </Text>
+                </View>
+                <Pressable style={styles.deleteButton} onPress={() => setPendingDelete(item)}>
+                  <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                </Pressable>
+              </View>
+            )}
+          />
+        </Card>
+      </ScrollView>
 
       <ConfirmDialog
         visible={!!pendingDelete}
@@ -160,37 +167,47 @@ export function PartyDepositScreen({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#e6e6e6" },
-  header: { backgroundColor: NAVY, paddingVertical: 14, paddingHorizontal: 18, flexDirection: "row", alignItems: "center" },
-  headerTitle: { color: "white", fontSize: 16, fontWeight: "700", flex: 1 },
-  close: { color: "white", fontSize: 13, textDecorationLine: "underline" },
-  form: { backgroundColor: "white", padding: 16, margin: 12, borderRadius: 6, borderWidth: 1, borderColor: "#ddd" },
-  label: { fontSize: 13, color: "#555", marginTop: 8, marginBottom: 4 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
-  row2: { flexDirection: "row", gap: 12 },
+  container: { flex: 1, backgroundColor: colors.background },
+  header: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  headerTitle: { ...typography.h3, flex: 1 },
+  close: { color: colors.textSecondary, fontSize: 13, fontWeight: "600" },
+  scrollContent: { padding: spacing.xl, gap: spacing.lg },
+  fieldLabel: { ...typography.label, marginBottom: spacing.xs, marginTop: spacing.sm },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
+  },
+  row2: { flexDirection: "row", gap: spacing.md },
   col: { flex: 1 },
-  message: { marginTop: 8, fontSize: 13 },
-  error: { color: "#c0392b" },
-  success: { color: "#1e8449" },
-  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 12 },
-  button: { backgroundColor: NAVY, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4 },
-  buttonText: { color: "white", fontWeight: "700" },
-  buttonSecondary: { paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4, borderWidth: 1, borderColor: NAVY },
-  buttonSecondaryText: { color: NAVY, fontWeight: "600" },
-  list: { flex: 1, marginHorizontal: 12, marginBottom: 12 },
+  messageBox: { borderRadius: radius.sm, padding: spacing.sm, marginTop: spacing.md },
+  errorBox: { backgroundColor: colors.dangerSurface },
+  successBox: { backgroundColor: colors.successSurface },
+  messageText: { fontSize: 13 },
+  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, marginTop: spacing.lg },
+  listCard: { padding: spacing.sm },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "white",
-    borderRadius: 4,
-    paddingVertical: 4,
-    marginBottom: 4,
-    borderWidth: 1,
-    borderColor: "#eee",
+    borderRadius: radius.md,
+    marginBottom: spacing.xs,
   },
-  rowMain: { flex: 1, paddingVertical: 10, paddingHorizontal: 12 },
-  rowText: { fontSize: 14, color: "#222" },
-  rowSubText: { fontSize: 12, color: "#777", marginTop: 2 },
-  deleteButton: { paddingVertical: 8, paddingHorizontal: 12 },
-  deleteButtonText: { color: "#c0392b", fontSize: 13 },
+  rowMain: { flex: 1, paddingVertical: 10, paddingHorizontal: spacing.md },
+  rowText: { fontSize: 14, color: colors.textPrimary },
+  rowSubText: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  deleteButton: { paddingVertical: 8, paddingHorizontal: spacing.md },
 });

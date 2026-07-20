@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, TextInput, Pressable, FlatList, StyleSheet, ScrollView } from "react-native";
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { challanApi, ChallanDetailLine, ChallanBrowseRow } from "../api/challan";
 import { challanReturnApi, ReturnHistoryRow } from "../api/challanReturn";
 import { partyApi, Party } from "../api/party";
 import { ApiError } from "../api/client";
 import { SearchableAutocomplete } from "../components/SearchableAutocomplete";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
 import { useLanguage } from "../i18n/LanguageContext";
+import { colors, radius, spacing, typography } from "../theme/theme";
 
-const NAVY = "#1B3A76";
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 // DB returns dates as "DD/MM/YYYY" strings — convert to ISO for date math and <input type="date">-style fields.
@@ -144,13 +147,13 @@ export function ChallanReturnScreen({ onClose }: { onClose: () => void }) {
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.form}>
-          <Text style={styles.label}>{t("partyName")}</Text>
+        <Card>
+          <Text style={styles.fieldLabel}>{t("partyName")}</Text>
           <SearchableAutocomplete
             value={partyText}
             isSelected={!!selectedPartyId}
-            onChangeText={(t) => {
-              setPartyText(t.toUpperCase());
+            onChangeText={(txt) => {
+              setPartyText(txt.toUpperCase());
               setSelectedPartyId(null);
             }}
             suggestions={partySuggestions}
@@ -161,7 +164,7 @@ export function ChallanReturnScreen({ onClose }: { onClose: () => void }) {
 
           {partyChallans.length > 0 ? (
             <>
-              <Text style={styles.label}>{t("selectChallan")}</Text>
+              <Text style={styles.fieldLabel}>{t("selectChallan")}</Text>
               <View style={styles.chalanChips}>
                 {partyChallans.map((row) => (
                   <Pressable
@@ -177,10 +180,10 @@ export function ChallanReturnScreen({ onClose }: { onClose: () => void }) {
               </View>
             </>
           ) : null}
-        </View>
+        </Card>
 
         {selectedChalanId != null ? (
-          <View style={styles.form}>
+          <Card>
             <Text style={styles.sectionTitle}>{t("outstandingItems")} — Challan #{selectedChalanNo}</Text>
             {lines.map((line) => (
               <Pressable
@@ -193,60 +196,64 @@ export function ChallanReturnScreen({ onClose }: { onClose: () => void }) {
                 </Text>
               </Pressable>
             ))}
-          </View>
+          </Card>
         ) : null}
 
         {selectedLine ? (
-          <View style={styles.form}>
+          <Card>
             <Text style={styles.sectionTitle}>{t("returnPrefix")}: {selectedLine.ItemName}</Text>
             <View style={styles.row3}>
               <View style={styles.col}>
-                <Text style={styles.label}>{t("remainingQty")}</Text>
+                <Text style={styles.fieldLabel}>{t("remainingQty")}</Text>
                 <TextInput style={[styles.input, styles.readonly]} value={String(selectedLine.LeftQty)} editable={false} />
               </View>
               <View style={styles.col}>
-                <Text style={styles.label}>{t("returnQty")}</Text>
+                <Text style={styles.fieldLabel}>{t("returnQty")}</Text>
                 <TextInput style={styles.input} value={returnQty} onChangeText={setReturnQty} keyboardType="number-pad" />
               </View>
               <View style={styles.col}>
-                <Text style={styles.label}>{t("cleaningCharge")}</Text>
+                <Text style={styles.fieldLabel}>{t("cleaningCharge")}</Text>
                 <TextInput style={styles.input} value={cleaningCharge} onChangeText={setCleaningCharge} keyboardType="decimal-pad" />
               </View>
             </View>
             <View style={styles.row3}>
               <View style={styles.col}>
-                <Text style={styles.label}>{t("lastChallanDate")}</Text>
+                <Text style={styles.fieldLabel}>{t("lastChallanDate")}</Text>
                 <TextInput style={[styles.input, styles.readonly]} value={selectedLine.LastChalanDate} editable={false} />
               </View>
               <View style={styles.col}>
-                <Text style={styles.label}>{t("returnDate")}</Text>
+                <Text style={styles.fieldLabel}>{t("returnDate")}</Text>
                 <TextInput style={styles.input} value={returnDate} onChangeText={setReturnDate} placeholder="YYYY-MM-DD" />
               </View>
               <View style={styles.col}>
-                <Text style={styles.label}>{t("totalDays")}</Text>
+                <Text style={styles.fieldLabel}>{t("totalDays")}</Text>
                 <TextInput style={[styles.input, styles.readonly]} value={String(totalDaysPreview)} editable={false} />
               </View>
             </View>
-            <Text style={styles.totalRentPreview}>{t("totalRent")}: {totalRentPreview.toFixed(2)}</Text>
+
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>{t("totalRent")}</Text>
+              <Text style={styles.totalValue}>{totalRentPreview.toFixed(2)}</Text>
+            </View>
 
             {message ? (
-              <Text style={[styles.message, message.isError ? styles.error : styles.success]}>{message.text}</Text>
+              <View style={[styles.messageBox, message.isError ? styles.errorBox : styles.successBox]}>
+                <Text style={[styles.messageText, { color: message.isError ? colors.danger : colors.success }]}>
+                  {message.text}
+                </Text>
+              </View>
             ) : null}
 
             <View style={styles.formButtons}>
-              <Pressable style={styles.buttonSecondary} onPress={() => setSelectedLine(null)}>
-                <Text style={styles.buttonSecondaryText}>{t("cancel")}</Text>
-              </Pressable>
-              <Pressable style={styles.button} onPress={handleSaveReturn}>
-                <Text style={styles.buttonText}>{t("saveReturn")}</Text>
-              </Pressable>
+              <Button label={t("cancel")} onPress={() => setSelectedLine(null)} variant="outline" />
+              <Button label={t("saveReturn")} onPress={handleSaveReturn} />
             </View>
-          </View>
+          </Card>
         ) : null}
 
         {selectedChalanId != null && history.length > 0 ? (
-          <View style={styles.form}>
-            <Text style={styles.sectionTitle}>{t("returnHistory")}</Text>
+          <Card style={styles.listCard}>
+            <Text style={[styles.sectionTitle, { paddingHorizontal: spacing.sm }]}>{t("returnHistory")}</Text>
             {history.map((row) => (
               <View key={row.ChalanReturnID} style={styles.lineRow}>
                 <View style={styles.lineMain}>
@@ -256,11 +263,11 @@ export function ChallanReturnScreen({ onClose }: { onClose: () => void }) {
                   </Text>
                 </View>
                 <Pressable style={styles.deleteButton} onPress={() => handleDeleteReturn(row)}>
-                  <Text style={styles.deleteButtonText}>{t("delete")}</Text>
+                  <Ionicons name="trash-outline" size={16} color={colors.danger} />
                 </Pressable>
               </View>
             ))}
-          </View>
+          </Card>
         ) : null}
       </ScrollView>
     </View>
@@ -268,47 +275,71 @@ export function ChallanReturnScreen({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#e6e6e6" },
+  container: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
-  scrollContent: { paddingBottom: 40 },
-  header: { backgroundColor: NAVY, paddingVertical: 14, paddingHorizontal: 18, flexDirection: "row", alignItems: "center" },
-  headerTitle: { color: "white", fontSize: 16, fontWeight: "700", flex: 1 },
-  close: { color: "white", fontSize: 13, textDecorationLine: "underline" },
-  form: { backgroundColor: "white", padding: 16, margin: 12, borderRadius: 6, borderWidth: 1, borderColor: "#ddd" },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: NAVY, marginBottom: 8 },
-  label: { fontSize: 13, color: "#555", marginTop: 8, marginBottom: 4 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
-  readonly: { backgroundColor: "#f2f2f2", color: "#777" },
-  row3: { flexDirection: "row", gap: 10 },
+  scrollContent: { padding: spacing.xl, gap: spacing.lg, paddingBottom: 40 },
+  header: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  headerTitle: { ...typography.h3, flex: 1 },
+  close: { color: colors.textSecondary, fontSize: 13, fontWeight: "600" },
+  sectionTitle: { ...typography.h3, marginBottom: spacing.sm },
+  fieldLabel: { ...typography.label, marginBottom: spacing.xs, marginTop: spacing.sm },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
+  },
+  readonly: { backgroundColor: colors.border, color: colors.textMuted },
+  row3: { flexDirection: "row", gap: spacing.sm },
   col: { flex: 1 },
-  chalanChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderWidth: 1, borderColor: NAVY, borderRadius: 16, paddingVertical: 6, paddingHorizontal: 14 },
-  chipSelected: { backgroundColor: NAVY },
-  chipText: { color: NAVY, fontSize: 13 },
-  chipTextSelected: { color: "white" },
+  chalanChips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  chip: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.full, paddingVertical: 6, paddingHorizontal: spacing.md },
+  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { color: colors.textPrimary, fontSize: 13 },
+  chipTextSelected: { color: colors.secondary, fontWeight: "700" },
   lineRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#f9f9f9",
-    borderRadius: 4,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
     paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 4,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.xs,
     borderWidth: 1,
-    borderColor: "#eee",
+    borderColor: colors.border,
   },
-  lineRowSelected: { borderColor: NAVY, backgroundColor: "#eef2fa" },
+  lineRowSelected: { borderColor: colors.primary, backgroundColor: colors.primarySurface },
   lineMain: { flex: 1 },
-  lineText: { fontSize: 14, color: "#222" },
-  totalRentPreview: { fontSize: 16, fontWeight: "700", color: NAVY, textAlign: "right", marginTop: 12 },
-  message: { marginTop: 8, fontSize: 13 },
-  error: { color: "#c0392b" },
-  success: { color: "#1e8449" },
-  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 12 },
-  button: { backgroundColor: NAVY, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4 },
-  buttonText: { color: "white", fontWeight: "700" },
-  buttonSecondary: { paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4, borderWidth: 1, borderColor: NAVY },
-  buttonSecondaryText: { color: NAVY, fontWeight: "600" },
-  deleteButton: { paddingVertical: 8, paddingHorizontal: 12 },
-  deleteButtonText: { color: "#c0392b", fontSize: 13 },
+  lineText: { fontSize: 14, color: colors.textPrimary },
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  totalLabel: { ...typography.label },
+  totalValue: { fontSize: 18, fontWeight: "700", color: colors.primaryDark },
+  messageBox: { borderRadius: radius.sm, padding: spacing.sm, marginTop: spacing.md },
+  errorBox: { backgroundColor: colors.dangerSurface },
+  successBox: { backgroundColor: colors.successSurface },
+  messageText: { fontSize: 13 },
+  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, marginTop: spacing.lg },
+  listCard: { padding: spacing.sm },
+  deleteButton: { paddingVertical: 8, paddingHorizontal: spacing.md },
 });

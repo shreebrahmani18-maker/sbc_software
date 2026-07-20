@@ -82,12 +82,9 @@ export function HomeScreen() {
     <View style={styles.shell}>
       <View style={styles.sidebar} {...printHide}>
         <View style={styles.brandRow}>
-          <Logo height={28} />
+          <Logo height={28} maxWidth={SIDEBAR_WIDTH - spacing.lg * 2} />
         </View>
         <View style={styles.companyRow}>
-          <Text style={styles.brandName} numberOfLines={1}>
-            {company?.companyName ?? "BrahmaniCentring"}
-          </Text>
           <Text style={styles.brandYear}>{session?.financialYear}</Text>
         </View>
 
@@ -186,8 +183,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.secondaryLight,
   },
-  brandName: { fontSize: 14, fontWeight: "700", color: colors.onSecondary },
-  brandYear: { fontSize: 11, color: colors.onSecondaryMuted, marginTop: 2 },
+  brandYear: { fontSize: 12, color: colors.onSecondaryMuted },
   navScroll: { flex: 1 },
   navScrollContent: { padding: spacing.md },
   navGroup: { marginTop: spacing.lg },

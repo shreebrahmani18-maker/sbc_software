@@ -1,14 +1,16 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, FlatList, StyleSheet, ScrollView } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { itemApi, Item } from "../api/item";
 import { plateSizeApi, PlateSize } from "../api/plateSize";
 import { ApiError } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { SearchableAutocomplete } from "../components/SearchableAutocomplete";
 import { GujaratiTextInput } from "../components/GujaratiTextInput";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
 import { useLanguage } from "../i18n/LanguageContext";
-
-const NAVY = "#1B3A76";
+import { colors, radius, spacing, typography } from "../theme/theme";
 
 // Mirrors ItemMaster.cs: Item Name + Size (must resolve to a real SizeID, with inline "create size" flow) + Rate + Stock.
 export function ItemMasterScreen({ onClose }: { onClose: () => void }) {
@@ -142,110 +144,105 @@ export function ItemMasterScreen({ onClose }: { onClose: () => void }) {
         </Pressable>
       </View>
 
-      <View style={styles.form}>
-        <Text style={styles.label}>{t("itemName")}</Text>
-        <GujaratiTextInput
-          style={styles.input}
-          value={itemName}
-          onChangeText={(txt) => {
-            setItemName(txt.toUpperCase());
-            setMessage(null);
-          }}
-          autoCapitalize="characters"
-        />
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <Card>
+          <Text style={styles.fieldLabel}>{t("itemName")}</Text>
+          <GujaratiTextInput
+            style={styles.input}
+            value={itemName}
+            onChangeText={(txt) => {
+              setItemName(txt.toUpperCase());
+              setMessage(null);
+            }}
+            autoCapitalize="characters"
+          />
 
-        <Text style={styles.label}>{t("size")}</Text>
-        <SearchableAutocomplete
-          value={sizeText}
-          isSelected={!!selectedSizeId && sizeText === sizes.find((s) => s.SizeID === selectedSizeId)?.Size}
-          onChangeText={(t) => {
-            setSizeText(t.toUpperCase());
-            setSelectedSizeId(null);
-            setMessage(null);
-          }}
-          suggestions={sizeSuggestions}
-          getLabel={(s) => s.Size}
-          onSelect={(s) => {
-            setSizeText(s.Size);
-            setSelectedSizeId(s.SizeID);
-          }}
-          placeholder={t("typeOrSelectSize")}
-          footer={
-            sizeText && sizeSuggestions.length === 0 ? (
-              <Pressable
-                style={styles.createSizeRow}
-                onPress={() => {
-                  setNewSizeText(sizeText);
-                  setCreatingSize(true);
-                }}
-              >
-                <Text style={styles.createSizeText}>{t("createNewSizePrefix")} "{sizeText}"</Text>
-              </Pressable>
-            ) : null
-          }
-        />
+          <Text style={styles.fieldLabel}>{t("size")}</Text>
+          <SearchableAutocomplete
+            value={sizeText}
+            isSelected={!!selectedSizeId && sizeText === sizes.find((s) => s.SizeID === selectedSizeId)?.Size}
+            onChangeText={(txt) => {
+              setSizeText(txt.toUpperCase());
+              setSelectedSizeId(null);
+              setMessage(null);
+            }}
+            suggestions={sizeSuggestions}
+            getLabel={(s) => s.Size}
+            onSelect={(s) => {
+              setSizeText(s.Size);
+              setSelectedSizeId(s.SizeID);
+            }}
+            placeholder={t("typeOrSelectSize")}
+            footer={
+              sizeText && sizeSuggestions.length === 0 ? (
+                <Pressable
+                  style={styles.createSizeRow}
+                  onPress={() => {
+                    setNewSizeText(sizeText);
+                    setCreatingSize(true);
+                  }}
+                >
+                  <Text style={styles.createSizeText}>{t("createNewSizePrefix")} "{sizeText}"</Text>
+                </Pressable>
+              ) : null
+            }
+          />
 
-        {creatingSize ? (
-          <View style={styles.inlineCreate}>
-            <GujaratiTextInput
-              style={[styles.input, { flex: 1 }]}
-              value={newSizeText}
-              onChangeText={(txt) => setNewSizeText(txt.toUpperCase())}
-              autoCapitalize="characters"
-            />
-            <Pressable style={styles.button} onPress={handleCreateSize}>
-              <Text style={styles.buttonText}>{t("addSize")}</Text>
-            </Pressable>
-            <Pressable style={styles.buttonSecondary} onPress={() => setCreatingSize(false)}>
-              <Text style={styles.buttonSecondaryText}>{t("cancel")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
+          {creatingSize ? (
+            <View style={styles.inlineCreate}>
+              <GujaratiTextInput
+                style={[styles.input, { flex: 1 }]}
+                value={newSizeText}
+                onChangeText={(txt) => setNewSizeText(txt.toUpperCase())}
+                autoCapitalize="characters"
+              />
+              <Button label={t("addSize")} onPress={handleCreateSize} size="sm" />
+              <Button label={t("cancel")} onPress={() => setCreatingSize(false)} variant="outline" size="sm" />
+            </View>
+          ) : null}
 
-        <Text style={styles.label}>{t("rate")}</Text>
-        <TextInput
-          style={styles.input}
-          value={rate}
-          onChangeText={setRate}
-          keyboardType="decimal-pad"
-        />
+          <Text style={styles.fieldLabel}>{t("rate")}</Text>
+          <TextInput style={styles.input} value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
 
-        <Text style={styles.label}>{t("stock")}</Text>
-        <TextInput style={styles.input} value={stock} onChangeText={setStock} keyboardType="number-pad" />
+          <Text style={styles.fieldLabel}>{t("stock")}</Text>
+          <TextInput style={styles.input} value={stock} onChangeText={setStock} keyboardType="number-pad" />
 
-        {message ? (
-          <Text style={[styles.message, message.isError ? styles.error : styles.success]}>{message.text}</Text>
-        ) : null}
-
-        <View style={styles.formButtons}>
-          <Pressable style={styles.buttonSecondary} onPress={reset}>
-            <Text style={styles.buttonSecondaryText}>{t("reset")}</Text>
-          </Pressable>
-          <Pressable style={styles.button} onPress={handleSave}>
-            <Text style={styles.buttonText}>{t("save")}</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <FlatList
-        data={filteredItems}
-        keyExtractor={(item) => String(item.ItemID)}
-        style={styles.list}
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <Pressable style={styles.rowMain} onPress={() => handleEdit(item)}>
-              <Text style={styles.rowText}>{item.ItemName}</Text>
-              <Text style={styles.rowSubText}>
-                {item.Size} · Rate {item.Rate}
-                {item.ItemStock != null ? ` · Stock ${item.ItemStock}` : ""}
+          {message ? (
+            <View style={[styles.messageBox, message.isError ? styles.errorBox : styles.successBox]}>
+              <Text style={[styles.messageText, { color: message.isError ? colors.danger : colors.success }]}>
+                {message.text}
               </Text>
-            </Pressable>
-            <Pressable style={styles.deleteButton} onPress={() => setPendingDelete(item)}>
-              <Text style={styles.deleteButtonText}>{t("delete")}</Text>
-            </Pressable>
+            </View>
+          ) : null}
+
+          <View style={styles.formButtons}>
+            <Button label={t("reset")} onPress={reset} variant="outline" />
+            <Button label={t("save")} onPress={handleSave} />
           </View>
-        )}
-      />
+        </Card>
+
+        <Card style={styles.listCard}>
+          <FlatList
+            data={filteredItems}
+            keyExtractor={(item) => String(item.ItemID)}
+            scrollEnabled={false}
+            renderItem={({ item }) => (
+              <View style={styles.row}>
+                <Pressable style={styles.rowMain} onPress={() => handleEdit(item)}>
+                  <Text style={styles.rowText}>{item.ItemName}</Text>
+                  <Text style={styles.rowSubText}>
+                    {item.Size} · Rate {item.Rate}
+                    {item.ItemStock != null ? ` · Stock ${item.ItemStock}` : ""}
+                  </Text>
+                </Pressable>
+                <Pressable style={styles.deleteButton} onPress={() => setPendingDelete(item)}>
+                  <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                </Pressable>
+              </View>
+            )}
+          />
+        </Card>
+      </ScrollView>
 
       <ConfirmDialog
         visible={!!pendingDelete}
@@ -259,38 +256,48 @@ export function ItemMasterScreen({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#e6e6e6" },
-  header: { backgroundColor: NAVY, paddingVertical: 14, paddingHorizontal: 18, flexDirection: "row", alignItems: "center" },
-  headerTitle: { color: "white", fontSize: 16, fontWeight: "700", flex: 1 },
-  close: { color: "white", fontSize: 13, textDecorationLine: "underline" },
-  form: { backgroundColor: "white", padding: 16, margin: 12, borderRadius: 6, borderWidth: 1, borderColor: "#ddd", gap: 4 },
-  label: { fontSize: 13, color: "#555", marginTop: 8, marginBottom: 4 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
-  message: { marginTop: 8, fontSize: 13 },
-  error: { color: "#c0392b" },
-  success: { color: "#1e8449" },
-  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 12 },
-  button: { backgroundColor: NAVY, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4 },
-  buttonText: { color: "white", fontWeight: "700" },
-  buttonSecondary: { paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4, borderWidth: 1, borderColor: NAVY },
-  buttonSecondaryText: { color: NAVY, fontWeight: "600" },
-  createSizeRow: { paddingVertical: 10, paddingHorizontal: 12, backgroundColor: "#f0f4fb" },
-  createSizeText: { color: NAVY, fontSize: 13, fontWeight: "600" },
-  inlineCreate: { flexDirection: "row", gap: 8, marginTop: 8, alignItems: "center" },
-  list: { flex: 1, marginHorizontal: 12, marginBottom: 12 },
+  container: { flex: 1, backgroundColor: colors.background },
+  header: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  headerTitle: { ...typography.h3, flex: 1 },
+  close: { color: colors.textSecondary, fontSize: 13, fontWeight: "600" },
+  scrollContent: { padding: spacing.xl, gap: spacing.lg },
+  fieldLabel: { ...typography.label, marginBottom: spacing.xs, marginTop: spacing.sm },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
+  },
+  messageBox: { borderRadius: radius.sm, padding: spacing.sm, marginTop: spacing.md },
+  errorBox: { backgroundColor: colors.dangerSurface },
+  successBox: { backgroundColor: colors.successSurface },
+  messageText: { fontSize: 13 },
+  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, marginTop: spacing.lg },
+  createSizeRow: { paddingVertical: 10, paddingHorizontal: spacing.md, backgroundColor: colors.primarySurface, borderRadius: radius.sm, marginTop: 4 },
+  createSizeText: { color: colors.textPrimary, fontSize: 13, fontWeight: "600" },
+  inlineCreate: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm, alignItems: "center" },
+  listCard: { padding: spacing.sm },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "white",
-    borderRadius: 4,
-    paddingVertical: 4,
-    marginBottom: 4,
-    borderWidth: 1,
-    borderColor: "#eee",
+    borderRadius: radius.md,
+    marginBottom: spacing.xs,
   },
-  rowMain: { flex: 1, paddingVertical: 10, paddingHorizontal: 12 },
-  rowText: { fontSize: 14, color: "#222", fontWeight: "600" },
-  rowSubText: { fontSize: 12, color: "#777", marginTop: 2 },
-  deleteButton: { paddingVertical: 8, paddingHorizontal: 12 },
-  deleteButtonText: { color: "#c0392b", fontSize: 13 },
+  rowMain: { flex: 1, paddingVertical: 10, paddingHorizontal: spacing.md },
+  rowText: { fontSize: 14, color: colors.textPrimary, fontWeight: "600" },
+  rowSubText: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  deleteButton: { paddingVertical: 8, paddingHorizontal: spacing.md },
 });

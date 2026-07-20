@@ -3,7 +3,8 @@
 // so the whole app reads as one consistent product instead of 12 separately-styled pages.
 //
 // Brand palette: amber (primary accent), dark brown (secondary / dark UI chrome, matches the
-// logo's background), cream (main page background, matches the logo's wordmark color).
+// logo's background). Main page/content background is plain white -- the cream from the logo
+// is used only as the logo's own text color (onSecondary), not as a page-wide tint.
 
 export const colors = {
   primary: "#FCB454",
@@ -15,10 +16,10 @@ export const colors = {
   onSecondary: "#F2F6D0",
   onSecondaryMuted: "#B7B096",
 
-  background: "#F2F6D0",
+  background: "#FFFFFF",
   surface: "#FFFFFF",
-  border: "#E3DFC0",
-  borderStrong: "#CFC89E",
+  border: "#E4E4E4",
+  borderStrong: "#D0D0D0",
 
   textPrimary: "#281E12",
   textSecondary: "#5B5138",

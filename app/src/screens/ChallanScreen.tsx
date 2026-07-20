@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, TextInput, Pressable, FlatList, StyleSheet, ScrollView } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { challanApi, ChallanDetailLine, ChallanBrowseRow } from "../api/challan";
 import { partyApi, Party } from "../api/party";
 import { itemApi, Item } from "../api/item";
@@ -7,9 +8,11 @@ import { ApiError } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { SearchableAutocomplete } from "../components/SearchableAutocomplete";
 import { GujaratiTextInput } from "../components/GujaratiTextInput";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
 import { useLanguage } from "../i18n/LanguageContext";
+import { colors, radius, spacing, typography, shadow } from "../theme/theme";
 
-const NAVY = "#1B3A76";
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 // Mirrors Challan.cs: header (Party/Date/SiteAddress/ChequeNo/Deposit) + line items (Item/Qty/Rate/Amount).
@@ -201,11 +204,13 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{t("challanTitle")}</Text>
         <Pressable onPress={handleBrowse} style={styles.headerButton}>
+          <Ionicons name="search-outline" size={15} color={colors.primary} />
           <Text style={styles.headerButtonText}>{t("browseF3")}</Text>
         </Pressable>
         {challanId != null ? (
           <Pressable onPress={() => setPendingDeleteChallan(true)} style={styles.headerButton}>
-            <Text style={styles.headerButtonText}>{t("deleteF8")}</Text>
+            <Ionicons name="trash-outline" size={15} color={colors.danger} />
+            <Text style={[styles.headerButtonText, { color: colors.danger }]}>{t("deleteF8")}</Text>
           </Pressable>
         ) : null}
         <Pressable onPress={onClose}>
@@ -214,10 +219,10 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.form}>
+        <Card>
           <View style={styles.row2}>
             <View style={styles.col}>
-              <Text style={styles.label}>{t("challanNo")}</Text>
+              <Text style={styles.fieldLabel}>{t("challanNo")}</Text>
               <TextInput
                 style={styles.input}
                 value={challanNo != null ? String(challanNo) : ""}
@@ -228,17 +233,17 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
               />
             </View>
             <View style={styles.col}>
-              <Text style={styles.label}>{t("date")}</Text>
+              <Text style={styles.fieldLabel}>{t("date")}</Text>
               <TextInput style={styles.input} value={challanDate} onChangeText={setChallanDate} placeholder="YYYY-MM-DD" />
             </View>
           </View>
 
-          <Text style={styles.label}>{t("partyName")}</Text>
+          <Text style={styles.fieldLabel}>{t("partyName")}</Text>
           <SearchableAutocomplete
             value={partyText}
             isSelected={!!selectedPartyId}
-            onChangeText={(t) => {
-              setPartyText(t.toUpperCase());
+            onChangeText={(txt) => {
+              setPartyText(txt.toUpperCase());
               setSelectedPartyId(null);
               setMobileNo("");
             }}
@@ -253,29 +258,29 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
           />
           {mobileNo ? <Text style={styles.mobileHint}>Mobile: {mobileNo}</Text> : null}
 
-          <Text style={styles.label}>{t("siteAddress")}</Text>
+          <Text style={styles.fieldLabel}>{t("siteAddress")}</Text>
           <GujaratiTextInput style={styles.input} value={siteAddress} onChangeText={setSiteAddress} autoCapitalize="characters" />
 
           <View style={styles.row2}>
             <View style={styles.col}>
-              <Text style={styles.label}>{t("chequeNo")}</Text>
+              <Text style={styles.fieldLabel}>{t("chequeNo")}</Text>
               <TextInput style={styles.input} value={chequeNo} onChangeText={setChequeNo} />
             </View>
             <View style={styles.col}>
-              <Text style={styles.label}>{t("deposit")}</Text>
+              <Text style={styles.fieldLabel}>{t("deposit")}</Text>
               <TextInput style={styles.input} value={deposit} onChangeText={setDeposit} keyboardType="decimal-pad" />
             </View>
           </View>
-        </View>
+        </Card>
 
-        <View style={styles.form}>
+        <Card>
           <Text style={styles.sectionTitle}>{editingDetailId != null ? t("editLine") : t("addLine")}</Text>
-          <Text style={styles.label}>{t("itemName")}</Text>
+          <Text style={styles.fieldLabel}>{t("itemName")}</Text>
           <SearchableAutocomplete
             value={itemText}
             isSelected={!!selectedItemId}
-            onChangeText={(t) => {
-              setItemText(t.toUpperCase());
+            onChangeText={(txt) => {
+              setItemText(txt.toUpperCase());
               setSelectedItemId(null);
               setSizeDisplay("");
             }}
@@ -289,21 +294,21 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
             }}
             placeholder="Search item"
           />
-          <View style={styles.row3}>
+          <View style={styles.row4}>
             <View style={styles.col}>
-              <Text style={styles.label}>{t("size")}</Text>
+              <Text style={styles.fieldLabel}>{t("size")}</Text>
               <TextInput style={[styles.input, styles.readonly]} value={sizeDisplay} editable={false} />
             </View>
             <View style={styles.col}>
-              <Text style={styles.label}>{t("qty")}</Text>
+              <Text style={styles.fieldLabel}>{t("qty")}</Text>
               <TextInput style={styles.input} value={qty} onChangeText={setQty} keyboardType="number-pad" />
             </View>
             <View style={styles.col}>
-              <Text style={styles.label}>{t("rate")}</Text>
+              <Text style={styles.fieldLabel}>{t("rate")}</Text>
               <TextInput style={styles.input} value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
             </View>
             <View style={styles.col}>
-              <Text style={styles.label}>{t("amount")}</Text>
+              <Text style={styles.fieldLabel}>{t("amount")}</Text>
               <TextInput
                 style={[styles.input, styles.readonly]}
                 value={(Number(qty || 0) * Number(rate || 0)).toFixed(2)}
@@ -313,21 +318,21 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
           </View>
 
           {message ? (
-            <Text style={[styles.message, message.isError ? styles.error : styles.success]}>{message.text}</Text>
+            <View style={[styles.messageBox, message.isError ? styles.errorBox : styles.successBox]}>
+              <Text style={[styles.messageText, { color: message.isError ? colors.danger : colors.success }]}>
+                {message.text}
+              </Text>
+            </View>
           ) : null}
 
           <View style={styles.formButtons}>
-            <Pressable style={styles.buttonSecondary} onPress={resetLine}>
-              <Text style={styles.buttonSecondaryText}>{t("resetLine")}</Text>
-            </Pressable>
-            <Pressable style={styles.button} onPress={handleSaveLine}>
-              <Text style={styles.buttonText}>{editingDetailId != null ? t("updateLine") : t("addLine")}</Text>
-            </Pressable>
+            <Button label={t("resetLine")} onPress={resetLine} variant="outline" />
+            <Button label={editingDetailId != null ? t("updateLine") : t("addLine")} onPress={handleSaveLine} />
           </View>
-        </View>
+        </Card>
 
-        <View style={styles.form}>
-          <Text style={styles.sectionTitle}>{t("lines")}</Text>
+        <Card style={styles.listCard}>
+          <Text style={[styles.sectionTitle, { paddingHorizontal: spacing.sm }]}>{t("lines")}</Text>
           {lines.map((line) => (
             <View key={line.ChalanDetailID} style={styles.lineRow}>
               <Pressable style={styles.lineMain} onPress={() => handleEditLine(line)}>
@@ -339,17 +344,20 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
                 </Text>
               </Pressable>
               <Pressable style={styles.deleteButton} onPress={() => setPendingDeleteLine(line)}>
-                <Text style={styles.deleteButtonText}>{t("delete")}</Text>
+                <Ionicons name="trash-outline" size={16} color={colors.danger} />
               </Pressable>
             </View>
           ))}
-          <Text style={styles.totalText}>{t("totalAmount")}: {totalAmt.toFixed(2)}</Text>
-        </View>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalLabel}>{t("totalAmount")}</Text>
+            <Text style={styles.totalValue}>{totalAmt.toFixed(2)}</Text>
+          </View>
+        </Card>
       </ScrollView>
 
       {browseOpen ? (
         <View style={styles.browseOverlay}>
-          <View style={styles.browseBox}>
+          <Card style={styles.browseBox}>
             <Text style={styles.sectionTitle}>{t("challansFor")} {partyText}</Text>
             <FlatList
               data={browseRows}
@@ -362,10 +370,8 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
                 </Pressable>
               )}
             />
-            <Pressable style={styles.buttonSecondary} onPress={() => setBrowseOpen(false)}>
-              <Text style={styles.buttonSecondaryText}>{t("close")}</Text>
-            </Pressable>
-          </View>
+            <Button label={t("close")} onPress={() => setBrowseOpen(false)} variant="outline" style={{ marginTop: spacing.md }} />
+          </Card>
         </View>
       ) : null}
 
@@ -388,58 +394,80 @@ export function ChallanScreen({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#e6e6e6" },
+  container: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
-  scrollContent: { paddingBottom: 40 },
-  header: { backgroundColor: NAVY, paddingVertical: 14, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", gap: 14 },
-  headerTitle: { color: "white", fontSize: 16, fontWeight: "700", flex: 1 },
-  headerButton: { paddingHorizontal: 4 },
-  headerButtonText: { color: "white", fontSize: 13, textDecorationLine: "underline" },
-  close: { color: "white", fontSize: 13, textDecorationLine: "underline" },
-  form: { backgroundColor: "white", padding: 16, margin: 12, borderRadius: 6, borderWidth: 1, borderColor: "#ddd" },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: NAVY, marginBottom: 8 },
-  label: { fontSize: 13, color: "#555", marginTop: 8, marginBottom: 4 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
-  readonly: { backgroundColor: "#f2f2f2", color: "#777" },
-  row2: { flexDirection: "row", gap: 12 },
-  row3: { flexDirection: "row", gap: 10 },
+  scrollContent: { padding: spacing.xl, gap: spacing.lg, paddingBottom: 40 },
+  header: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  headerTitle: { ...typography.h3, flex: 1 },
+  headerButton: { flexDirection: "row", alignItems: "center", gap: 6 },
+  headerButtonText: { color: colors.primary, fontSize: 13, fontWeight: "700" },
+  close: { color: colors.textSecondary, fontSize: 13, fontWeight: "600" },
+  sectionTitle: { ...typography.h3, marginBottom: spacing.sm },
+  fieldLabel: { ...typography.label, marginBottom: spacing.xs, marginTop: spacing.sm },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
+  },
+  readonly: { backgroundColor: colors.border, color: colors.textMuted },
+  row2: { flexDirection: "row", gap: spacing.md },
+  row4: { flexDirection: "row", gap: spacing.sm },
   col: { flex: 1 },
-  mobileHint: { fontSize: 12, color: "#777", marginTop: 4 },
-  message: { marginTop: 8, fontSize: 13 },
-  error: { color: "#c0392b" },
-  success: { color: "#1e8449" },
-  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 12 },
-  button: { backgroundColor: NAVY, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4 },
-  buttonText: { color: "white", fontWeight: "700" },
-  buttonSecondary: { paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4, borderWidth: 1, borderColor: NAVY },
-  buttonSecondaryText: { color: NAVY, fontWeight: "600" },
+  mobileHint: { fontSize: 12, color: colors.textMuted, marginTop: spacing.xs },
+  messageBox: { borderRadius: radius.sm, padding: spacing.sm, marginTop: spacing.md },
+  errorBox: { backgroundColor: colors.dangerSurface },
+  successBox: { backgroundColor: colors.successSurface },
+  messageText: { fontSize: 13 },
+  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, marginTop: spacing.lg },
+  listCard: { padding: spacing.sm },
   lineRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#f9f9f9",
-    borderRadius: 4,
-    paddingVertical: 4,
-    marginBottom: 4,
-    borderWidth: 1,
-    borderColor: "#eee",
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    marginBottom: spacing.xs,
   },
-  lineMain: { flex: 1, paddingVertical: 10, paddingHorizontal: 12 },
-  lineText: { fontSize: 14, color: "#222" },
-  lineSubText: { fontSize: 12, color: "#777", marginTop: 2 },
-  deleteButton: { paddingVertical: 8, paddingHorizontal: 12 },
-  deleteButtonText: { color: "#c0392b", fontSize: 13 },
-  totalText: { fontSize: 15, fontWeight: "700", color: NAVY, textAlign: "right", marginTop: 8 },
-  rowText: { fontSize: 14, color: "#222" },
+  lineMain: { flex: 1, paddingVertical: 10, paddingHorizontal: spacing.md },
+  lineText: { fontSize: 14, color: colors.textPrimary },
+  lineSubText: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  deleteButton: { paddingVertical: 8, paddingHorizontal: spacing.md },
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  totalLabel: { ...typography.label },
+  totalValue: { fontSize: 18, fontWeight: "700", color: colors.primaryDark },
+  rowText: { fontSize: 14, color: colors.textPrimary },
   browseOverlay: {
     position: "absolute",
     top: 0,
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: colors.overlay,
     alignItems: "center",
     justifyContent: "center",
   },
-  browseBox: { backgroundColor: "white", borderRadius: 6, padding: 16, width: 420, maxHeight: 420 },
-  browseRow: { paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: "#eee" },
+  browseBox: { width: 420, maxHeight: 420, ...shadow.raised },
+  browseRow: { paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
 });

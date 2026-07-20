@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, FlatList, StyleSheet, ScrollView } from "react-native";
 import { companyApi, Company, CompanyInput } from "../api/company";
 import { ApiError } from "../api/client";
 import { GujaratiTextInput } from "../components/GujaratiTextInput";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
 import { useLanguage } from "../i18n/LanguageContext";
-
-const NAVY = "#1B3A76";
+import { colors, radius, spacing, typography } from "../theme/theme";
 
 const EMPTY_FORM: CompanyInput = {
   companyName: "",
@@ -118,104 +119,121 @@ export function CompanyMasterScreen({ onClose }: { onClose: () => void }) {
         </Pressable>
       </View>
 
-      <View style={styles.form}>
-        <Text style={styles.label}>{t("companyName")}</Text>
-        <GujaratiTextInput style={styles.input} value={form.companyName} onChangeText={setField("companyName")} autoCapitalize="characters" />
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <Card>
+          <Text style={styles.fieldLabel}>{t("companyName")}</Text>
+          <GujaratiTextInput style={styles.input} value={form.companyName} onChangeText={setField("companyName")} autoCapitalize="characters" />
 
-        <Text style={styles.label}>{t("address1")}</Text>
-        <GujaratiTextInput style={styles.input} value={form.address1} onChangeText={setField("address1")} autoCapitalize="characters" />
-        <Text style={styles.label}>{t("address2")}</Text>
-        <GujaratiTextInput style={styles.input} value={form.address2} onChangeText={setField("address2")} autoCapitalize="characters" />
-        <Text style={styles.label}>{t("address3")}</Text>
-        <GujaratiTextInput style={styles.input} value={form.address3} onChangeText={setField("address3")} autoCapitalize="characters" />
+          <Text style={styles.fieldLabel}>{t("address1")}</Text>
+          <GujaratiTextInput style={styles.input} value={form.address1} onChangeText={setField("address1")} autoCapitalize="characters" />
+          <Text style={styles.fieldLabel}>{t("address2")}</Text>
+          <GujaratiTextInput style={styles.input} value={form.address2} onChangeText={setField("address2")} autoCapitalize="characters" />
+          <Text style={styles.fieldLabel}>{t("address3")}</Text>
+          <GujaratiTextInput style={styles.input} value={form.address3} onChangeText={setField("address3")} autoCapitalize="characters" />
 
-        <View style={styles.row2}>
-          <View style={styles.col}>
-            <Text style={styles.label}>{t("pincode")}</Text>
-            <TextInput style={styles.input} value={form.pincode} onChangeText={setField("pincode")} keyboardType="number-pad" maxLength={6} />
+          <View style={styles.row2}>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>{t("pincode")}</Text>
+              <TextInput style={styles.input} value={form.pincode} onChangeText={setField("pincode")} keyboardType="number-pad" maxLength={6} />
+            </View>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>{t("phoneNo")}</Text>
+              <TextInput style={styles.input} value={form.phoneNo} onChangeText={setField("phoneNo")} />
+            </View>
           </View>
-          <View style={styles.col}>
-            <Text style={styles.label}>{t("phoneNo")}</Text>
-            <TextInput style={styles.input} value={form.phoneNo} onChangeText={setField("phoneNo")} />
+
+          <View style={styles.row3}>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>{t("mobileNo")}</Text>
+              <TextInput style={styles.input} value={form.mobileNo} onChangeText={setField("mobileNo")} keyboardType="number-pad" />
+            </View>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>{t("mobileNo1")}</Text>
+              <TextInput style={styles.input} value={form.mobileNo1} onChangeText={setField("mobileNo1")} keyboardType="number-pad" />
+            </View>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>{t("mobileNo2")}</Text>
+              <TextInput style={styles.input} value={form.mobileNo2} onChangeText={setField("mobileNo2")} keyboardType="number-pad" />
+            </View>
           </View>
-        </View>
 
-        <View style={styles.row2}>
-          <View style={styles.col}>
-            <Text style={styles.label}>{t("mobileNo")}</Text>
-            <TextInput style={styles.input} value={form.mobileNo} onChangeText={setField("mobileNo")} keyboardType="number-pad" />
+          <Text style={styles.fieldLabel}>{t("gstNo")}</Text>
+          <TextInput style={styles.input} value={form.gstNo} onChangeText={setField("gstNo")} autoCapitalize="characters" />
+
+          <Text style={styles.fieldLabel}>{t("ownerName")}</Text>
+          <GujaratiTextInput style={styles.input} value={form.ownerName} onChangeText={setField("ownerName")} autoCapitalize="characters" />
+
+          {message ? (
+            <View style={[styles.messageBox, message.isError ? styles.errorBox : styles.successBox]}>
+              <Text style={[styles.messageText, { color: message.isError ? colors.danger : colors.success }]}>
+                {message.text}
+              </Text>
+            </View>
+          ) : null}
+
+          <View style={styles.formButtons}>
+            <Button label={t("reset")} onPress={reset} variant="outline" />
+            <Button label={t("save")} onPress={handleSave} />
           </View>
-          <View style={styles.col}>
-            <Text style={styles.label}>{t("mobileNo1")}</Text>
-            <TextInput style={styles.input} value={form.mobileNo1} onChangeText={setField("mobileNo1")} keyboardType="number-pad" />
-          </View>
-          <View style={styles.col}>
-            <Text style={styles.label}>{t("mobileNo2")}</Text>
-            <TextInput style={styles.input} value={form.mobileNo2} onChangeText={setField("mobileNo2")} keyboardType="number-pad" />
-          </View>
-        </View>
+        </Card>
 
-        <Text style={styles.label}>{t("gstNo")}</Text>
-        <TextInput style={styles.input} value={form.gstNo} onChangeText={setField("gstNo")} autoCapitalize="characters" />
-
-        <Text style={styles.label}>{t("ownerName")}</Text>
-        <GujaratiTextInput style={styles.input} value={form.ownerName} onChangeText={setField("ownerName")} autoCapitalize="characters" />
-
-        {message ? (
-          <Text style={[styles.message, message.isError ? styles.error : styles.success]}>{message.text}</Text>
-        ) : null}
-
-        <View style={styles.formButtons}>
-          <Pressable style={styles.buttonSecondary} onPress={reset}>
-            <Text style={styles.buttonSecondaryText}>{t("reset")}</Text>
-          </Pressable>
-          <Pressable style={styles.button} onPress={handleSave}>
-            <Text style={styles.buttonText}>{t("save")}</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <FlatList
-        data={filtered}
-        keyExtractor={(item) => String(item.CompanyID)}
-        style={styles.list}
-        renderItem={({ item }) => (
-          <Pressable style={styles.row} onPress={() => handleEdit(item)}>
-            <Text style={styles.rowText}>{item.CompanyName}</Text>
-          </Pressable>
-        )}
-      />
+        <Card style={styles.listCard}>
+          <FlatList
+            data={filtered}
+            keyExtractor={(item) => String(item.CompanyID)}
+            scrollEnabled={false}
+            renderItem={({ item }) => (
+              <Pressable style={styles.row} onPress={() => handleEdit(item)}>
+                <Text style={styles.rowText}>{item.CompanyName}</Text>
+              </Pressable>
+            )}
+          />
+        </Card>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#e6e6e6" },
-  header: { backgroundColor: NAVY, paddingVertical: 14, paddingHorizontal: 18, flexDirection: "row", alignItems: "center" },
-  headerTitle: { color: "white", fontSize: 16, fontWeight: "700", flex: 1 },
-  close: { color: "white", fontSize: 13, textDecorationLine: "underline" },
-  form: { backgroundColor: "white", padding: 16, margin: 12, borderRadius: 6, borderWidth: 1, borderColor: "#ddd" },
-  label: { fontSize: 13, color: "#555", marginTop: 8, marginBottom: 4 },
-  input: { borderWidth: 1, borderColor: "#ccc", borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
-  row2: { flexDirection: "row", gap: 12 },
-  col: { flex: 1 },
-  message: { marginTop: 8, fontSize: 13 },
-  error: { color: "#c0392b" },
-  success: { color: "#1e8449" },
-  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 10, marginTop: 12 },
-  button: { backgroundColor: NAVY, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4 },
-  buttonText: { color: "white", fontWeight: "700" },
-  buttonSecondary: { paddingVertical: 10, paddingHorizontal: 20, borderRadius: 4, borderWidth: 1, borderColor: NAVY },
-  buttonSecondaryText: { color: NAVY, fontWeight: "600" },
-  list: { flex: 1, marginHorizontal: 12, marginBottom: 12 },
-  row: {
-    backgroundColor: "white",
-    borderRadius: 4,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 4,
-    borderWidth: 1,
-    borderColor: "#eee",
+  container: { flex: 1, backgroundColor: colors.background },
+  header: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
   },
-  rowText: { fontSize: 14, color: "#222" },
+  headerTitle: { ...typography.h3, flex: 1 },
+  close: { color: colors.textSecondary, fontSize: 13, fontWeight: "600" },
+  scrollContent: { padding: spacing.xl, gap: spacing.lg },
+  fieldLabel: { ...typography.label, marginBottom: spacing.xs, marginTop: spacing.sm },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
+  },
+  row2: { flexDirection: "row", gap: spacing.md },
+  row3: { flexDirection: "row", gap: spacing.md },
+  col: { flex: 1 },
+  messageBox: { borderRadius: radius.sm, padding: spacing.sm, marginTop: spacing.md },
+  errorBox: { backgroundColor: colors.dangerSurface },
+  successBox: { backgroundColor: colors.successSurface },
+  messageText: { fontSize: 13 },
+  formButtons: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, marginTop: spacing.lg },
+  listCard: { padding: spacing.sm },
+  row: {
+    paddingVertical: 12,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    marginBottom: spacing.xs,
+  },
+  rowText: { fontSize: 14, color: colors.textPrimary },
 });

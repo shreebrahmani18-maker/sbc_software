@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet, ScrollView } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { deleteDataApi } from "../api/deleteData";
 import { partyApi, Party } from "../api/party";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { SearchableAutocomplete } from "../components/SearchableAutocomplete";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
 import { useLanguage } from "../i18n/LanguageContext";
-
-const NAVY = "#1B3A76";
+import { colors, radius, spacing, typography } from "../theme/theme";
 
 // Mirrors DeleteData.cs: wipes ALL of a party's transaction history (deposits, ledger notes, etc.)
 // across every financial year — the original passes only @PartyID with no year/company scoping.
@@ -56,36 +58,48 @@ export function DeleteDataScreen({ onClose }: { onClose: () => void }) {
         </Pressable>
       </View>
 
-      <View style={styles.form}>
-        <Text style={styles.warning}>{t("deleteWarning")}</Text>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <Card>
+          <View style={styles.warningBanner}>
+            <Ionicons name="warning-outline" size={18} color={colors.danger} />
+            <Text style={styles.warning}>{t("deleteWarning")}</Text>
+          </View>
 
-        <Text style={styles.label}>{t("partyName")}</Text>
-        <SearchableAutocomplete
-          value={partyText}
-          isSelected={!!selectedParty}
-          onChangeText={(t) => {
-            setPartyText(t.toUpperCase());
-            setSelectedParty(null);
-            setMessage(null);
-          }}
-          suggestions={partySuggestions}
-          getLabel={(p) => `${p.PartyName} (${p.MobileNo1})`}
-          onSelect={(p) => {
-            setPartyText(p.PartyName);
-            setSelectedParty(p);
-          }}
-          placeholder="Search party"
-        />
-        {selectedParty ? <Text style={styles.mobileHint}>Mobile: {selectedParty.MobileNo1}</Text> : null}
+          <Text style={styles.fieldLabel}>{t("partyName")}</Text>
+          <SearchableAutocomplete
+            value={partyText}
+            isSelected={!!selectedParty}
+            onChangeText={(txt) => {
+              setPartyText(txt.toUpperCase());
+              setSelectedParty(null);
+              setMessage(null);
+            }}
+            suggestions={partySuggestions}
+            getLabel={(p) => `${p.PartyName} (${p.MobileNo1})`}
+            onSelect={(p) => {
+              setPartyText(p.PartyName);
+              setSelectedParty(p);
+            }}
+            placeholder="Search party"
+          />
+          {selectedParty ? <Text style={styles.mobileHint}>Mobile: {selectedParty.MobileNo1}</Text> : null}
 
-        {message ? (
-          <Text style={[styles.message, message.isError ? styles.error : styles.success]}>{message.text}</Text>
-        ) : null}
+          {message ? (
+            <View style={[styles.messageBox, message.isError ? styles.errorBox : styles.successBox]}>
+              <Text style={[styles.messageText, { color: message.isError ? colors.danger : colors.success }]}>
+                {message.text}
+              </Text>
+            </View>
+          ) : null}
 
-        <Pressable style={styles.deleteButton} onPress={handleDeleteClick}>
-          <Text style={styles.deleteButtonText}>{t("deleteAllDataForParty")}</Text>
-        </Pressable>
-      </View>
+          <Button
+            label={t("deleteAllDataForParty")}
+            onPress={handleDeleteClick}
+            variant="danger"
+            style={styles.deleteButton}
+          />
+        </Card>
+      </ScrollView>
 
       <ConfirmDialog
         visible={confirmStep === 1}
@@ -106,23 +120,35 @@ export function DeleteDataScreen({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#e6e6e6" },
-  header: { backgroundColor: NAVY, paddingVertical: 14, paddingHorizontal: 18, flexDirection: "row", alignItems: "center" },
-  headerTitle: { color: "white", fontSize: 16, fontWeight: "700", flex: 1 },
-  close: { color: "white", fontSize: 13, textDecorationLine: "underline" },
-  form: { backgroundColor: "white", padding: 16, margin: 12, borderRadius: 6, borderWidth: 1, borderColor: "#ddd" },
-  warning: { fontSize: 13, color: "#c0392b", marginBottom: 12, lineHeight: 18 },
-  label: { fontSize: 13, color: "#555", marginTop: 8, marginBottom: 4 },
-  mobileHint: { fontSize: 12, color: "#777", marginTop: 4 },
-  message: { marginTop: 8, fontSize: 13 },
-  error: { color: "#c0392b" },
-  success: { color: "#1e8449" },
-  deleteButton: {
-    backgroundColor: "#c0392b",
-    paddingVertical: 12,
-    borderRadius: 4,
+  container: { flex: 1, backgroundColor: colors.background },
+  header: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 16,
+    gap: spacing.lg,
   },
-  deleteButtonText: { color: "white", fontWeight: "700" },
+  headerTitle: { ...typography.h3, flex: 1 },
+  close: { color: colors.textSecondary, fontSize: 13, fontWeight: "600" },
+  scrollContent: { padding: spacing.xl, gap: spacing.lg },
+  warningBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+    backgroundColor: colors.dangerSurface,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  warning: { flex: 1, fontSize: 13, color: colors.danger, lineHeight: 18 },
+  fieldLabel: { ...typography.label, marginBottom: spacing.xs },
+  mobileHint: { fontSize: 12, color: colors.textMuted, marginTop: spacing.xs },
+  messageBox: { borderRadius: radius.sm, padding: spacing.sm, marginTop: spacing.md },
+  errorBox: { backgroundColor: colors.dangerSurface },
+  successBox: { backgroundColor: colors.successSurface },
+  messageText: { fontSize: 13 },
+  deleteButton: { marginTop: spacing.lg },
 });
